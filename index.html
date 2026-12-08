@@ -203,6 +203,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .stb[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 35%,transparent)}
 .stb[aria-pressed=true] svg *{stroke:#fff}.stb[aria-pressed=true] svg .d{fill:#fff}
 .ficha .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.f input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 </style>
 </head>
 <body>
@@ -962,13 +963,13 @@ async function renderHome() {
   const cols = [['pen', 'Pendente'], ['and', 'Em andamento'], ['con', 'Concluído']];
   const quadro = '<div class="board">' + cols.map(([k, t]) => { const l = vis.filter(r => r.st.k === k); return '<div class="bcol"><div class="bh"><b>' + t + '</b><span class="pill p4">' + l.length + '</span></div>' + (l.map(cardR).join('') || '<p class="small mute" style="margin:6px 4px">Nada aqui.</p>') + '</div>'; }).join('') + '</div>';
   const lista = '<div class="tblw card"><table class="tbl"><thead><tr><th>Nº</th><th>Código</th><th>Unidade</th><th>TAG do silo</th><th>Modelo</th><th>Status</th><th>Análise</th><th>Responsável</th><th>Data</th><th>PDF</th></tr></thead><tbody>' + vis.map(tr).join('') + '</tbody></table></div><div class="mlist">' + vis.map(cardR).join('') + '</div>';
-  app.innerHTML = '<div class="stack"><div class="row" style="align-items:flex-end"><div class="grow"><h1 style="margin:0">Inspeções de Silo</h1><p class="small mute" style="margin:2px 0 0">Toque em um silo <b>Pendente</b> para começar o levantamento dele. Perfil: ' + (isAdm() ? 'Administrador' : 'Usuário') + '</p></div><button class="btn" data-act="new-insp">' + ic.plus + 'Silo fora da lista</button></div>' +
+  app.innerHTML = '<div class="stack"><div class="row" style="align-items:flex-end"><div class="grow"><h1 style="margin:0">Inspeções de Silo</h1><p class="small mute" style="margin:2px 0 0">Toque em um silo <b>Pendente</b> para começar o levantamento dele. Perfil: ' + (isAdm() ? 'Administrador' : 'Usuário') + '</p></div></div>' +
     '<div class="kpis"' + (isAdm() ? ' style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"' : '') + '>' + kpi('Pendentes', nPen) + kpi('Em andamento', nAnd, nAnd ? 'var(--amber)' : '') + kpi('Concluídos', nCon, nCon ? 'var(--ok)' : '') + kpi('Análise pendente', nAg, nAg ? 'var(--c2)' : '') + (isAdm() ? kpi('Não liberados', nNao, nNao ? 'var(--c1)' : '') : '') + '</div>' +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="hq" value="' + esc(hq) + '" placeholder="Nº, código, unidade ou TAG"></label>' +
     sel('hSt', hSt, [['', 'Status: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['con', 'Concluído']]) +
     sel('hPar', hPar, [['', 'Análise: todas'], ['pend', 'Análise pendente'], ['lib', 'Liberado'], ['parc', 'Liberado com restrição'], ['nao', 'Não liberado']]) +
     '<div class="seg" style="margin:0"><button data-act="hView" data-v="lista" aria-pressed="' + (hView === 'lista') + '">' + ic.list + 'Lista</button><button data-act="hView" data-v="quadro" aria-pressed="' + (hView === 'quadro') + '">' + ic.board + 'Quadro</button></div></div>' +
-    (rows.length ? (hView === 'quadro' ? quadro : lista) + '<p class="small mute" style="margin:0">' + vis.length + ' de ' + rows.length + ' silo(s)</p>' : '<div class="card empty">Nenhum silo cadastrado. Toque em <b>Silo fora da lista</b> para começar.</div>') + '</div>';
+    (rows.length ? (hView === 'quadro' ? quadro : lista) + '<p class="small mute" style="margin:0">' + vis.length + ' de ' + rows.length + ' silo(s)</p>' : '<div class="card empty">Nenhum silo cadastrado.</div>') + '</div>';
 }
 
 function unidSel() {
@@ -987,7 +988,7 @@ function pickSilo() {
   const l = silosCad().filter(c => c.cod === cod).sort((a, b) => (a.ord || 0) - (b.ord || 0));
   return '<p class="small mute" style="margin:0">' + (l.length ? 'Toque no silo que vai inspecionar. Os dados já cadastrados vêm preenchidos.' : 'Esta unidade ainda não tem silos cadastrados.') + '</p><div class="list">' +
     l.map(c => '<button class="card icard pickc" data-act="pick-silo" data-id="' + esc(c.id) + '"><div class="th">' + ic.silo + '</div><div class="grow" style="text-align:left"><b style="font-size:17px">' + esc(c.tag || 'Silo ' + (c.ord || '') + ' (sem TAG)') + '</b><div class="small mute">' + esc(cadDesc(c) || 'Sem dados') + '</div>' + (c.vist || c.reforma ? '<div class="small" style="margin-top:2px">' + esc([c.vist ? 'Vistoriado: ' + c.vist : '', c.reforma ? 'Reforma prevista: ' + c.reforma : ''].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>' + ic.next + '</button>').join('') +
-    '<button class="card icard pickc" data-act="pick-silo" data-id=""><div class="th">' + ic.plus + '</div><div class="grow" style="text-align:left"><b style="font-size:17px">Outro silo</b><div class="small mute">Não está na lista. Preencha os dados na ficha.</div></div>' + ic.next + '</button></div>';
+    '</div>';
 }
 function vInsp() {
   const sti = stInsp(cur);
