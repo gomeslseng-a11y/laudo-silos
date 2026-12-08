@@ -788,7 +788,7 @@ function vInsp() {
   app.innerHTML = '<div class="stack"><div class="card stack"><div class="g2">' +
     unidSel() + '</div><div class="g3">' +
     '<label class="f"><span>Data</span><input type="date" data-b="data" value="' + esc(cur.data) + '"></label>' +
-    '<label class="f"><span>Inspetor</span><input type="text" data-b="inspetor" value="' + esc(cur.inspetor) + '" placeholder="Seu nome"></label></div>' +
+    '<label class="f"><span>Nome completo</span><input type="text" data-b="inspetor" value="' + esc(cur.inspetor) + '" placeholder="Seu nome completo"></label></div>' +
     '<details><summary class="small" style="cursor:pointer;color:var(--brand);font-weight:600">Mais dados para o laudo (opcional)</summary><div class="g2" style="margin-top:10px"><label class="f"><span>Endereço da unidade</span><input type="text" data-b="endereco" value="' + esc(cur.endereco) + '"></label><label class="f"><span>Nº da ART</span><input type="text" data-b="art" value="' + esc(cur.art) + '"></label></div></details></div>' +
     '<h2 style="margin-top:10px">Silos</h2>' +
     (cur.silos.length ? '<div class="list">' + cur.silos.map(s => {
@@ -854,7 +854,7 @@ function renderCfg() {
   const el = document.createElement('div'); el.className = 'sheet'; el.id = 'cfg';
   el.innerHTML = '<div class="in"><div class="hd"><b class="grow" style="font-size:18px">Configurações</b><button class="btn pri sm" data-act="cfg-close">Fechar</button></div><div class="bd stack">' +
     '<label class="f"><span>Empresa</span><input type="text" data-s="empresa" value="' + esc(S.empresa) + '"></label>' +
-    '<label class="f"><span>Inspetor padrão</span><input type="text" data-s="inspetor" value="' + esc(S.inspetor) + '" placeholder="Seu nome, já preenchido em cada nova inspeção"></label>' +
+    '<label class="f"><span>Nome completo (padrão)</span><input type="text" data-s="inspetor" value="' + esc(S.inspetor) + '" placeholder="Seu nome completo, já preenchido em cada nova inspeção"></label>' +
     '<div class="g3"><label class="f"><span>Formação</span><input type="text" data-s="formacao" value="' + esc(S.formacao) + '" placeholder="Ex.: Engenheiro Civil"></label><label class="f"><span>CREA</span><input type="text" data-s="crea" value="' + esc(S.crea) + '"></label><label class="f"><span>Cidade de emissão</span><input type="text" data-s="cidade" value="' + esc(S.cidade) + '" placeholder="Ex.: Maringá"></label></div>' +
     '<div><b>Logo da empresa</b><p class="small mute" style="margin:2px 0 8px">Aparece no app e no cabeçalho do laudo. Padrão: Cocamar.</p><div class="row"><img id="cfgLogo" class="' + ((S.logo || LOGO0) ? '' : 'hide') + '" src="' + esc(S.logo || LOGO0) + '" alt="Logo" style="height:56px;max-width:200px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px"><button class="btn" data-act="logo">' + ic.img + 'Escolher logo</button>' + (S.logo ? '<button class="btn warn sm" data-act="logo-del">Remover</button>' : '') + '</div></div>' +
     '<p class="small mute" style="margin:0">' + (RC ? 'As inspeções ficam salvas neste aparelho e na sua conta, visíveis só para você.' : 'As inspeções ficam salvas neste aparelho.') + '</p></div></div>';
