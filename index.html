@@ -102,6 +102,16 @@ details.area[open] .where{background:var(--card)}
 .partial{font-size:14px;color:var(--mute);font-style:italic;min-height:1em}
 .aiBtn{display:none}.has-ai .aiBtn{display:inline-flex}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
+.recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rec{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;border:2px solid var(--line);border-radius:14px;background:var(--card);padding:12px 6px;color:var(--ink);position:relative}
+.rec svg{width:46px;height:46px}
+.rec b{font-size:15px;line-height:1.15}.rec span{font-size:12px;color:var(--mute);line-height:1.2}
+.rec em{font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--line);color:var(--ink);margin-top:2px}
+.rec-lib svg{color:var(--ok)}.rec-parc svg{color:var(--amber)}.rec-nao svg{color:var(--c1)}
+.rec-lib[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.rec-parc[aria-pressed=true]{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 16%,var(--card))}
+.rec-nao[aria-pressed=true]{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 14%,var(--card))}
+.rec[aria-pressed=true] b{text-decoration:underline;text-underline-offset:3px}
 .chips button{min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
 .chips button[aria-pressed=true]{color:#fff}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(10,15,12,.55);display:flex;justify-content:center;align-items:flex-end}
@@ -815,6 +825,12 @@ const DES = {
 const PREF = { 'Silo armazenador': 'SIL', 'Silo pulmão': 'SIP', 'Silo de expedição': 'SEX' };
 const NUMS = Array.from({ length: 999 }, (_, k) => String(k + 1).padStart(4, '0'));
 const FICHA = [['fundo', 'Fundo', ['Fundo plano', 'Com funil (tremonha)']], ['base', 'Base', ['Não elevada', 'Elevada', 'Expedição']]];
+const REC_T = { lib: 'Pode usar', parc: 'Com restrição', nao: 'Não pode usar' };
+const REC_IC = {
+  lib: '<circle cx="24" cy="24" r="21" fill="currentColor"/><path d="M14 25 L21 32 L34 17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+  parc: '<path d="M24 4 L45 42 L3 42Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 17 L24 30" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="36.5" r="2.8" fill="#fff"/>',
+  nao: '<circle cx="24" cy="24" r="21" fill="currentColor"/><path d="M16 16 L32 32 M32 16 L16 32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+};
 function vSilo() {
   const s = curSilo(), i = cur.silos.indexOf(s), b0 = 'silos.' + i, sug = parecerSug(s), par = s.parecer || '', O = window.OPC;
   const inp = (k, lab, ph, im) => '<label class="f"><span>' + lab + '</span><input type="text"' + (im ? ' inputmode="decimal"' : '') + ' data-b="' + b0 + '.' + k + '" value="' + esc(s[k]) + '" placeholder="' + esc(ph || '') + '"></label>';
@@ -829,7 +845,7 @@ function vSilo() {
     '<h2 style="margin-top:8px">Inspeção por local</h2><p class="small mute" style="margin:0">Toque em cada local, fale o que está vendo e tire as fotos.</p><div class="tiles">' +
     tile('Geral', 'Fotos do silo', 0, 0, '', nv + ' foto(s)') +
     secs.map(sec => { const its = sec.itens; const st = its.map(it => (s.pontos[it.id] || {}).s); const f = st.filter(Boolean).length; const worst = st.includes('cr') ? '#b71c1c' : st.includes('al') ? '#d35400' : st.includes('me') ? '#b07d00' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
-    '<section class="sec card stack" style="border-color:var(--brand)"><h2>Parecer deste silo</h2><div class="chips">' + PAR.map(o => '<button data-act="par" data-v="' + o.k + '" aria-pressed="' + (par === o.k) + '" style="' + (par === o.k ? 'background:var(--brand);border-color:var(--brand)' : '') + '">' + o.t + (o.k === sug ? ' (sugerido)' : '') + '</button>').join('') + '</div>' +
+    '<section class="sec card stack" style="border-color:var(--brand)"><h2>Recomendação final</h2><p class="small mute" style="margin:0">Escolha se o silo pode ser usado. O app sugere com base no que foi marcado.</p><div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (par === o.k) + '"><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + REC_T[o.k] + '</b><span>' + o.t + '</span>' + (o.k === sug ? '<em>sugerido</em>' : '') + '</button>').join('') + '</div>' +
     ((par || sug) === 'parc' ? '<label class="f"><span>Carregamento permitido até o anel nº</span><input type="text" inputmode="numeric" data-b="' + b0 + '.anelLim" value="' + esc(s.anelLim) + '" placeholder="Ex.: 15"></label>' : '') +
     '<b>Outras observações</b>' + ta('tSilo', b0 + '.conclusao', s.conclusao, 'Qualquer outra coisa que você viu neste silo.') +
     '<div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar laudo deste silo</button></div><div id="pdfOut"></div></section>' +
