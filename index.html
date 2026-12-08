@@ -1374,14 +1374,18 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
   const nfotos = s => Object.values(s.pontos || {}).reduce((a, p) => a + ((p && p.fotos) || []).length, 0);
   let imgN = 0;
   async function fotos(list, legenda) {
-    for (let j = 0; j < list.length; j += 2) {
-      ensure(72); const sy = y, pair = list.slice(j, j + 2); let hm = 0;
-      for (let k = 0; k < pair.length; k++) { y = sy; hm = Math.max(hm, await img(pair[k], 82, 60, L + k * 88)); }
-      y = sy + hm + 1;
-      pair.forEach((r, k) => { imgN++; font(8, 'italic', GR); doc.text(doc.splitTextToSize(clean('Foto ' + pad(imgN) + ' - ' + (r.cap || legenda)), 82)[0], L + k * 88 + 41, y + 3, { align: 'center' }); });
-      y += 9;
+    for (const r of list) {
+      ensure(135); const sy = y;
+      const h = await img(r, 150, 120, L + (W - 150) / 2);
+      if (!h) continue;
+      const pp = await A.photoData(r); let dw = 150; if (pp && pp.w && pp.h) dw = Math.min(150, pp.w * (120 / pp.h));
+      doc.setDrawColor(200, 206, 202); doc.setLineWidth(0.3); doc.rect(L + (W - dw) / 2 - 1, sy - 1, dw + 2, h + 2);
+      y = sy + h + 2; imgN++;
+      font(8.5, 'italic', GR); doc.splitTextToSize(clean('Foto ' + pad(imgN) + ' - ' + (r.cap || legenda)), W).forEach(t => { doc.text(t, L + W / 2, y + 3, { align: 'center' }); y += 3.8; });
+      y += 6;
     }
   }
+
 
   /* capa e resumo */
   progress && progress('Montando o relatório…');
@@ -1409,12 +1413,12 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
 
     heading('Resumo dos pontos verificados', true);
     table([{ h: 'Local', w: 32 }, { h: 'Ponto', w: 58 }, { h: 'Situação', w: 28, al: 'c' }, { h: 'O que foi visto', w: 52 }],
-      Ps.flatMap(sec => sec.itens.filter(it => !it.foto).map(it => { const p = s.pontos[it.id] || {}, k = NE(p.s); const d = String(p.d || '').replace(/\s+/g, ' ').trim(); return [sec.sec, it.t, { t: estT(k), b: !!k, col: k ? estC(k) : GR }, d.length > 110 ? d.slice(0, 107) + '...' : (d || '-')]; })), { size: 8.5 });
+      Ps.flatMap(sec => sec.itens.filter(it => !it.foto).map(it => { const p = s.pontos[it.id] || {}, k = NE(p.s); const d = String(p.d || '').replace(/\s+/g, ' ').trim(); return [sec.sec, it.t, { t: estT(k), b: !!k, col: k ? estC(k) : GR }, (d || '-')]; })), { size: 8.5 });
 
     const det = []; Ps.forEach(sec => sec.itens.forEach(it => { if (it.foto) return; const p = s.pontos[it.id]; if (p && ((p.fotos || []).length || /^(pr|ur)$/.test(NE(p.s)) || String(p.d || '').trim())) det.push({ sec, it, p }); }));
     const ord = k => ({ ur: 0, pr: 1 })[NE(k)] ?? 2; det.sort((a, b) => ord(a.p.s) - ord(b.p.s));
     if (det.length) {
-      heading('Detalhes e fotos por ponto', true);
+      ensure(80); heading('Detalhes e fotos por ponto', true);
       for (const { sec, it, p } of det) {
         ensure((p.fotos || []).length ? 95 : 30);
         const k = NE(p.s);
