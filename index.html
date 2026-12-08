@@ -161,6 +161,11 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .tile .prog{width:100%;height:8px}
 .tile .dot{position:absolute;top:12px;right:12px;width:14px;height:14px;border-radius:50%}
 .st5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.st5 button{padding:0 4px;font-size:15px}
+.stg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stb{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:8px;background:var(--card);color:var(--ink);font-weight:600;font-size:15px;text-align:left;line-height:1.15}
+.stb svg{width:22px;height:22px;flex:none}.stb svg *{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.stb svg .d{fill:var(--c);stroke:none}
+.stb[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--c) 35%,transparent)}
+.stb[aria-pressed=true] svg *{stroke:#fff}.stb[aria-pressed=true] svg .d{fill:#fff}
 .ficha .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>
 </head>
@@ -591,10 +596,10 @@ window.PONTOS.forEach(s => { s.itens = s.itens.map(i => ({ id: i[0], t: i[1], ve
 window.siloElevado = s => s && ((s.base === 'Elevada' || s.base === 'Expedição') || /funil/i.test(s.fundo || ''));
 window.pontosDoSilo = s => window.PONTOS.filter(sec => !sec.cond || window.siloElevado(s));
 window.ESTADOS = [
-  { k: 'ok', t: 'OK', l: 'Sem problema', c: '#1b7a43' },
-  { k: 'pr', t: 'Problema', l: 'Com problema', c: '#d35400' },
-  { k: 'ur', t: 'Urgente', l: 'Urgente', c: '#b71c1c' },
-  { k: 'na', t: 'N/A', l: 'Não se aplica', c: '#607d8b' }
+  { k: 'ok', t: 'Conforme', l: 'Conforme', c: '#1b7a43' },
+  { k: 'pr', t: 'Não conforme', l: 'Não conforme', c: '#c25400' },
+  { k: 'ur', t: 'Atenção imediata', l: 'Requer atenção imediata', c: '#b71c1c' },
+  { k: 'na', t: 'Não aplicável', l: 'Não aplicável', c: '#607d8b' }
 ];
 // estados antigos (Média/Alta/Crítica) viram Problema/Urgente
 window.normEst = k => ({ me: 'pr', al: 'pr', cr: 'ur' })[k] || k || '';
@@ -834,6 +839,12 @@ function vSilo() {
     '<div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar relatório deste silo</button></div><div id="pdfOut"></div></section>' +
     '<div class="row">' + (i > 0 ? '<button class="btn" data-act="silo" data-id="' + cur.silos[i - 1].id + '">' + ic.back + esc(cur.silos[i - 1].nome) + '</button>' : '') + '<span class="grow"></span>' + (i < cur.silos.length - 1 ? '<button class="btn pri" data-act="silo" data-id="' + cur.silos[i + 1].id + '">' + esc(cur.silos[i + 1].nome) + ic.next + '</button>' : '<button class="btn pri" data-act="back">Concluir</button>') + '</div></div>';
 }
+const ST_IC = {
+  ok: '<circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9" class="k"/>',
+  pr: '<circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" class="k"/>',
+  ur: '<path d="M12 2.5L22.5 21h-21z"/><path d="M12 9.5v5" class="k"/><circle cx="12" cy="17.6" r="1.2" class="d"/>',
+  na: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12h9" class="k"/>'
+};
 function vCat() {
   const s = curSilo(), i = cur.silos.indexOf(s), b0 = 'silos.' + i, all = window.pontosDoSilo(s), ci = all.findIndex(x => x.sec === catId), sec = all[ci];
   if (!sec) { catId = null; return vSilo(); }
@@ -842,7 +853,7 @@ function vCat() {
     sec.itens.map(it => {
       const p = Object.assign({ s: '', d: '', fotos: [] }, s.pontos[it.id]), base = b0 + '.pontos.' + it.id, k0 = NE(p.s);
       return '<div class="card stack" id="pt-' + it.id + '"><div><h3>' + esc(it.t) + '</h3><p class="small mute" style="margin:4px 0 0"><b>Olhar:</b> ' + esc(it.ver) + '</p></div>' +
-        (it.foto ? '' : '<div class="chips st5">' + EST.map(e => '<button data-act="st" data-pt="' + it.id + '" data-v="' + e.k + '" title="' + e.l + '" aria-pressed="' + (k0 === e.k) + '" style="' + (k0 === e.k ? 'background:' + e.c + ';border-color:' + e.c : 'color:' + e.c) + '">' + e.t + '</button>').join('') + '</div>' + ta('d-' + it.id, base + '.d', p.d, 'Toque em Falar e diga o que está vendo: onde fica (anel, lado), quanto, qual o tamanho…')) +
+        (it.foto ? '' : '<div class="stg" role="group" aria-label="Situação">' + EST.map(e => '<button class="stb" data-act="st" data-pt="' + it.id + '" data-v="' + e.k + '" title="' + e.l + '" aria-pressed="' + (k0 === e.k) + '" style="--c:' + e.c + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ST_IC[e.k] + '</svg><span>' + e.t + '</span></button>').join('') + '</div>' + ta('d-' + it.id, base + '.d', p.d, 'Toque em Falar e diga o que está vendo: onde fica (anel, lado), quanto, qual o tamanho…')) +
         (p.fotos.length ? '<div class="photos">' + p.fotos.map((r, j) => '<div class="ph"><img data-pid="' + esc(r.id) + '" data-aid="' + esc(r.aid || '') + '" alt=""><button class="x ib" data-act="del-photo" data-pt="' + it.id + '" data-j="' + j + '" aria-label="Remover foto">' + ic.x + '</button>' + (it.foto ? '<input type="text" data-b="' + base + '.fotos.' + j + '.cap" value="' + esc(r.cap) + '" placeholder="Legenda (ex.: Vista do equipamento)">' : '') + '</div>').join('') + '</div>' : '') +
         '<div class="row"><button class="btn" data-act="add-photo" data-kind="cam" data-pt="' + it.id + '">' + ic.cam + 'Tirar foto</button><button class="btn" data-act="add-photo" data-kind="gal" data-pt="' + it.id + '">' + ic.img + 'Galeria</button>' + ((it.foto || !window.claude) ? '' : '<button class="btn sm aiBtn" data-act="ai" data-pt="' + it.id + '">' + ic.spark + 'Organizar o texto</button>') + '</div>' +
         '' + '</div>';
