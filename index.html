@@ -30,7 +30,7 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;background:var(--brandFill);color:var(--brandInk);display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);min-height:60px}
 .top .logo{height:30px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:3px}
 .top .ttl{flex:1;display:flex;flex-direction:column;line-height:1.1}
-.top .ttl b{font-family:"Barlow Condensed";font-size:21px;letter-spacing:.2px}
+.top .ttl b{font-family:"Barlow Condensed";font-size:21px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .ttl small{opacity:.85;font-size:13px}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;border-radius:10px;border:0;background:transparent;color:inherit;padding:0 10px}
 .top .ib:hover{background:rgba(255,255,255,.12)}
@@ -604,6 +604,10 @@ window.OPC = {
   base: ['Não elevada', 'Elevada', 'Expedição'],
   fab: ['', 'Kepler Weber', 'Comil', 'GSI / AGI', 'Pagé', 'SMA', 'Outro']
 };
+
+// Unidades Cocamar por regional (planilha Códigos e unidades)
+window.UNIDADES = [["Regional I", "102 - Paicandu"], ["Regional I", "103 - Sao Jorge do Ivai"], ["Regional I", "104 - Jussara"], ["Regional I", "105 - Floresta"], ["Regional I", "106 - Dr. Camargo"], ["Regional II", "107 - Ipora"], ["Regional II", "108 - Altonia"], ["Regional I", "112 - Florai"], ["Regional II", "113 - Paranavai"], ["Regional I", "114 - Cianorte"], ["Regional II", "115 - Paranacity"], ["Regional II", "117 - Nova Esperanca"], ["Regional I", "119 - Atalaia"], ["Regional II", "139 - Paraiso do Norte"], ["Regional I", "142 - Japura"], ["Regional I", "146 - Terra Boa"], ["Regional IV", "165 - Apucarana"], ["Regional I", "192 - Terminal de Calcario"], ["Regional II", "231 - Umuarama"], ["Regional I", "235 - Ourizona"], ["Regional I", "236 - Sao Jorge do Ivai II"], ["Regional I", "237 - Tuneiras do Oeste - PR"], ["Regional I", "238 - Guerra"], ["Regional I", "241 - Ivatuba II"], ["Regional II", "246 - Paranapoema"], ["Regional II", "247 - Tuneiras do Oeste II"], ["Regional II", "248 - Tapira"], ["Regional II", "252 - Icaraima"], ["Regional II", "253 - Cruzeiro do Oeste"], ["Regional II", "255 - Douradina"], ["Regional I", "256 - Sao Lourenco"], ["Regional IV", "263 - Sertaneja"], ["Regional IV", "264 - Nova Fatima"], ["Regional IV", "265 - Rancho Alegre"], ["Regional IV", "266 - Santa Mariana"], ["Regional IV", "270 - Santa Cecilia do Pavao"], ["Regional IV", "272 - Sao Jeronimo da Serra"], ["Regional III", "278 - Bela Vista do Paraiso II"], ["Regional IV", "279 - Tamarana"], ["Regional IV", "280 - Sertanopolis"], ["Regional IV", "282 - Serrinha"], ["Regional IV", "283 - Assai - PR"], ["Regional III", "284 - Alvorada do Sul"], ["Regional III", "285 - Bela Vista do Paraiso"], ["Regional IV", "289 - Sao Sebastiao da Amoreira"], ["Regional III", "291 - Graneleiro/Calcario-Cambe"], ["Regional III", "292 - Primeiro de Maio"], ["Regional III", "294 - Silos - Cambe"], ["Regional III", "302 - Sabaudia"], ["Regional III", "303 - Caramuru(Antiga Mariana)"], ["Regional III", "305 - Jaguapita"], ["Regional IV", "311 - Ibipora - Recebimento"], ["Regional IV", "314 - Warta II"], ["Regional III", "318 - Cambe II"], ["Regional IV", "321 - Assai II"], ["Regional IV", "326 - Arapongas - Recebimento"], ["Regional III", "329 - Rolandia (Sao Martinho)"], ["Regional III", "342 - Pitangueiras II"], ["Regional II", "415 - Santa Cruz do Monte Castelo"], ["Regional VI", "428 - Nova Andradina II - MS"], ["Regional I", "430 - Angulo"], ["Regional V", "432 - Iepe - SP"], ["Regional II", "434 - Querencia do Norte"], ["Regional V", "435 - Palmital - SP"], ["Regional V", "439 - Cruzalia - SP"], ["Regional V", "441 - Palmital II - SP"], ["Regional V", "443 - Maracai - SP"], ["Regional III", "449 - Prado Ferreira"], ["Regional III", "453 - Centenario do Sul"], ["Regional III", "454 - Florestopolis"], ["Regional II", "461 - Santa Isabel do Ivai"], ["Regional IV", "463 - Panema"], ["Regional V", "468 - Mirante do Paranapanema"], ["Regional I", "469 - Pulinópolis"], ["Regional VI", "471 - Itaquirai"], ["Regional III", "474 - Terminal Multimodal Londrina - PR"], ["Regional I", "478 - Iguaracu"], ["Regional III", "480 - Sabaudia II"], ["Regional III", "481 - Santa Fe"], ["Regional III", "482 - Astorga"], ["Regional III", "484 - Lobato"], ["Regional III", "485 - Colorado"], ["Regional I", "486 - Angulo II"], ["Regional VI", "488 - Ivinhema - MS"], ["Regional VI", "489 - Agua Boa - MT"], ["Regional VI", "494 - Agua Boa Recebimento - MT"], ["Regional VI", "496 - Anaurilandia - MS"], ["Regional IV", "498 - Ibipora - Seara"], ["Regional IV", "499 - Andira"], ["Regional IV", "500 - Urai"], ["Regional III", "503 - Alvorada do Sul II"], ["Regional V", "509 - Candido Mota - SP (Nova)"], ["Regional IV", "511 - Sertaneja II (Nova)"]];
+window.REGIONAIS = [...new Set(window.UNIDADES.map(u => u[0]))].sort((a, b) => { const r = x => ({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8 })[x.split(' ').pop()] || 99; return r(a) - r(b); });
 </script>
 <script>{
 'use strict';
@@ -658,7 +662,7 @@ fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAACdCAIAAABjHSGiAAABHGl
 let S = { empresa: 'Cocamar Cooperativa Agroindustrial', inspetor: '', formacao: '', crea: '', cidade: '', logo: '', updated: 0 };
 let cur = null, siloId = null, catId = null, lastPdf = null;
 const phCache = new Map();
-const novaInsp = () => ({ id: uid('i'), kind: 'insp2', created: Date.now(), updated: Date.now(), unidade: '', data: todayISO(), inspetor: S.inspetor, endereco: '', art: '', silos: [], conclusao: '' });
+const novaInsp = () => ({ id: uid('i'), kind: 'insp2', created: Date.now(), updated: Date.now(), regional: S.regional || '', unidade: '', data: todayISO(), inspetor: S.inspetor, endereco: '', art: '', silos: [], conclusao: '' });
 const novoSilo = n => ({ id: uid('s'), nome: 'Silo ' + n, tipo: 'Silo armazenador', base: 'Não elevada', fundo: 'Fundo plano', topo: 'Telhado cônico', secao: 'Circular', diametro: '', aneis: '', altura: '', capacidade: '', produto: '', fab: '', tagPre: 'SIL', tagNum: '0001', tag: 'SIL-0001', pontos: {}, conclusao: '', parecer: '', anelLim: '' });
 const ponto = (s, id) => (s.pontos[id] = Object.assign({ s: '', d: '', fotos: [], serv: '', qtd: '', unid: '' }, s.pontos[id]));
 
@@ -771,9 +775,18 @@ async function renderHome() {
       return '<div class="card icard" data-act="open" data-id="' + esc(i.id) + '" role="button" tabindex="0"><div class="th">' + ic.doc + '</div><div class="grow"><b style="font-size:18px">' + esc(i.unidade || 'Unidade sem nome') + '</b><div class="mute small">' + esc([fmtDate(i.data), i.inspetor].filter(Boolean).join(' · ')) + '</div><div class="row" style="margin-top:6px;gap:6px"><span class="pill p4">' + sil.length + ' silo(s)</span>' + (cr ? '<span class="pill p1">' + cr + ' com ponto crítico</span>' : '') + '</div></div><button class="ib" data-act="del-insp" data-id="' + esc(i.id) + '" aria-label="Excluir inspeção">' + ic.trash + '</button></div>';
     }).join('') + '</div>' : '<div class="card empty">Nenhuma inspeção ainda. Toque em <b>Nova inspeção</b> para começar.</div>');
 }
+function unidSel() {
+  const U = window.UNIDADES || [], reg = cur.regional || '';
+  const lista = U.filter(u => !reg || u[0] === reg).map(u => u[1]).sort((a, b) => parseInt(a) - parseInt(b));
+  const naLista = U.some(u => u[1] === cur.unidade);
+  const outra = cur.unidOutra || (cur.unidade && !naLista);
+  return '<label class="f"><span>Regional</span><select data-b="regional"><option value="">Todas as regionais</option>' + (window.REGIONAIS || []).map(r => '<option' + (r === reg ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></label>' +
+    '<label class="f"><span>Unidade</span><select data-b="unidSel"><option value="">Selecione a unidade</option>' + lista.map(u => '<option' + (u === cur.unidade && !outra ? ' selected' : '') + '>' + esc(u) + '</option>').join('') + '<option value="__outra"' + (outra ? ' selected' : '') + '>Outra (digitar)</option></select></label>' +
+    (outra ? '<label class="f"><span>Nome da unidade</span><input type="text" data-b="unidade" value="' + esc(cur.unidade) + '" placeholder="Digite a unidade"></label>' : '');
+}
 function vInsp() {
-  app.innerHTML = '<div class="stack"><div class="card stack"><div class="g3">' +
-    '<label class="f"><span>Unidade</span><input type="text" data-b="unidade" value="' + esc(cur.unidade) + '" placeholder="Ex.: Ângulo II"></label>' +
+  app.innerHTML = '<div class="stack"><div class="card stack"><div class="g2">' +
+    unidSel() + '</div><div class="g3">' +
     '<label class="f"><span>Data</span><input type="date" data-b="data" value="' + esc(cur.data) + '"></label>' +
     '<label class="f"><span>Inspetor</span><input type="text" data-b="inspetor" value="' + esc(cur.inspetor) + '" placeholder="Seu nome"></label></div>' +
     '<details><summary class="small" style="cursor:pointer;color:var(--brand);font-weight:600">Mais dados para o laudo (opcional)</summary><div class="g2" style="margin-top:10px"><label class="f"><span>Endereço da unidade</span><input type="text" data-b="endereco" value="' + esc(cur.endereco) + '"></label><label class="f"><span>Nº da ART</span><input type="text" data-b="art" value="' + esc(cur.art) + '"></label></div></details></div>' +
@@ -939,6 +952,8 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); } if (e.key === 'Escape' && $('#cfg')) $('#cfg').remove(); });
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.dataset.b === 'regional' && cur) { cur.regional = el.value; S.regional = el.value; saveSettings(); if (cur.unidade && !cur.unidOutra && !(window.UNIDADES || []).some(u => u[1] === cur.unidade && (!el.value || u[0] === el.value))) cur.unidade = ''; save(); renderTop(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (el.dataset.b === 'unidSel' && cur) { if (el.value === '__outra') { cur.unidOutra = true; if ((window.UNIDADES || []).some(u => u[1] === cur.unidade)) cur.unidade = ''; } else { cur.unidOutra = false; cur.unidade = el.value; const u = (window.UNIDADES || []).find(x => x[1] === el.value); if (u) { cur.regional = u[0]; S.regional = u[0]; saveSettings(); } } save(); renderTop(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (el.dataset.b && cur) { setPath(cur, el.dataset.b, el.value); const sl = curSilo(); if (sl && /\.(tipo|tagPre|tagNum)$/.test(el.dataset.b)) { if (/\.tipo$/.test(el.dataset.b)) { sl.tagPre = PREF[sl.tipo] || sl.tagPre || ''; if (sl.tipo === 'Silo de expedição') { sl.base = 'Expedição'; sl.fundo = 'Com funil (tremonha)'; } } sl.tagPre = String(sl.tagPre || '').toUpperCase(); sl.tag = sl.tagPre + '-' + (sl.tagNum || '0001'); } save(); if (/^(unidade|data|inspetor)$|\.nome$/.test(el.dataset.b)) renderTop(); if (/\.(tipo|base|fundo|fab)$/.test(el.dataset.b)) { const y = window.scrollY; render(); window.scrollTo(0, y); } }
   else if (el.dataset.s) { setPath(S, el.dataset.s, el.value); saveSettings(); }
 });
@@ -1051,7 +1066,7 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
     /* capa */
     table([{ h: 'Versão', w: 25, al: 'c' }, { h: 'Data', w: 35, al: 'c' }, { h: 'Comentários', w: 110 }], [['1.0', A.fmtDate(c.data), 'Versão inicial']]);
     const box = rows => { const sy = y; rows.forEach(([k, v]) => rich([{ t: k, b: true }, { t: v || '--' }], { size: 10, align: 'left', after: 0.8, x: L + 3, w: W - 6 })); doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.4); doc.rect(L, sy - 2, W, y - sy + 3); y += 7; };
-    y += 2; box([['Unidade:', unid], ['Tipo:', 'Unidade de Recebimento de Grãos (URG)'], ['Equipamento:', nome + ' (' + tipo + ')']]);
+    y += 2; box([['Unidade:', unid + (c.regional ? ' (' + c.regional + ')' : '')], ['Tipo:', 'Unidade de Recebimento de Grãos (URG)'], ['Equipamento:', nome + ' (' + tipo + ')']]);
     box([['NATUREZA:', 'Avaliação'], ['LOCAL:', c.endereco || unid], ['ANO CONSTRUÇÃO:', '--'], ['PROPRIETÁRIO:', S.empresa]]);
     if (vista[0]) { const h = await img(vista[0], W, 70); y += h + 5; } else y += 20;
     font(10, 'normal'); doc.text('Finalidade:', L + 10, y); y += 4; doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.4); doc.line(L + 10, y, RX - 10, y); y += 3;
@@ -1068,7 +1083,7 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
       (parK === 'nao' ? 'Diante da gravidade das condições observadas, estabelece-se parecer técnico de não liberação do equipamento para operação até a execução das adequações e nova avaliação técnica.' : parK === 'parc' ? 'Diante dessas condições, a utilização ' + (s.anelLim ? 'até o ' + s.anelLim + 'º anel ' : '') + 'é considerada somente como possibilidade de operação parcial, condicionada à validação da segurança estrutural para essa condição de carregamento. A liberação integral depende das adequações e de inspeção técnica conclusiva.' : 'As condições observadas permitem a liberação do equipamento para operação, mantidas as recomendações de manutenção indicadas.') +
       (ncs.length ? ' O documento inclui as recomendações, a classificação de criticidade e o plano de adequações para contratação.' : ''));
     heading('2. Identificação das Partes Interessadas');
-    table([{ h: 'Campo', w: 55 }, { h: 'Identificação', w: 115 }], [['Contratante', S.empresa], ['Unidade', unid], ['Equipamento', nome], ['Responsável técnico', insp || '-'], ['CREA', S.crea || '-'], ['Data da vistoria', A.fmtDate(c.data)], ['ART', c.art || 'Pendente de informação']].map(r => [{ t: r[0], b: true }, r[1]]));
+    table([{ h: 'Campo', w: 55 }, { h: 'Identificação', w: 115 }], [['Contratante', S.empresa], ['Unidade', unid], ...(c.regional ? [['Regional', c.regional]] : []), ['Equipamento', nome], ['Responsável técnico', insp || '-'], ['CREA', S.crea || '-'], ['Data da vistoria', A.fmtDate(c.data)], ['ART', c.art || 'Pendente de informação']].map(r => [{ t: r[0], b: true }, r[1]]));
     heading('3. Objetivo');
     para('O presente Laudo Técnico tem como objetivo avaliar as condições estruturais e de conservação do equipamento inspecionado, identificando anomalias que possam comprometer sua integridade, estabilidade e segurança operacional.\nA avaliação contempla a análise das condições observadas durante a vistoria, incluindo deformações, corrosão, desgastes, danos estruturais e demais irregularidades que possam afetar o desempenho dos componentes.\nCom base nas constatações e nos registros fotográficos, são apresentadas as recomendações técnicas e as medidas necessárias para manutenção, recuperação, adequação ou substituição dos elementos comprometidos, subsidiando a tomada de decisão pela contratante.');
     heading('4. Método');
