@@ -1007,7 +1007,7 @@ function vInsp() {
       return '<div class="card icard" data-act="silo" data-id="' + s.id + '" role="button" tabindex="0"><div class="grow"><b style="font-size:20px">' + esc(s.nome) + '</b><div class="small mute">' + n.feitos + ' de ' + nPontos(s) + ' pontos · ' + nf + ' foto(s)</div><div class="prog" style="margin:8px 0"><i style="width:' + Math.round(100 * n.feitos / nPontos(s)) + '%"></i></div><div class="row" style="gap:6px"><span class="pill ' + st.c + '">' + st.t + '</span>' + (n.ur ? '<span class="pill p1">' + n.ur + ' urgente</span>' : '') + (n.pr ? '<span class="pill p2">' + n.pr + ' com problema</span>' : '') + '</div></div>' + ic.next + '</div>';
     }).join('') + '</div>' : '') +
     (cur.silos.length === 1 && cur.status !== 'finalizada' && !resumoSilo(cur.silos[0]).feitos ? '<button class="btn sm" data-act="troca-silo">Trocar silo</button>' : '') +
-    '<div class="card stack" style="margin-top:18px"><h3>Observações gerais da unidade (opcional)</h3>' + ta('tConcl', 'conclusao', cur.conclusao, 'Ex.: Silos 1 e 3 sem problemas; silo 2 precisa de troca de chapas antes da safra.') + '</div>' +
+    '<div class="card stack" style="margin-top:18px"><h3>Observações gerais (opcional)</h3>' + ta('tConcl', 'conclusao', cur.conclusao, 'Ex.: Silo em bom estado no geral. Ferrugem nas chapas do 2º anel, programar a troca antes da safra.') + '</div>' +
     (cur.status !== 'finalizada' ? '<div class="card stack" style="border-color:var(--ok)"><h2>Finalizar levantamento</h2><p class="mute" style="margin:0">Quando terminar todos os silos, finalize. O levantamento vai para a manutenção avaliar e não poderá mais ser alterado por você.</p><div class="row"><button class="btn pri" data-act="finalizar"' + (cur.silos.length ? '' : ' disabled') + '>Finalizar levantamento</button></div></div>' : (isAdm() ? '<div class="row"><button class="btn" data-act="reabrir">Reabrir para o usuário editar</button></div>' : '')) + '</div>';
 }
 const DES = {
@@ -1437,7 +1437,7 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
   heading('Silos levantados');
   table([{ h: 'TAG', w: 26, al: 'c' }, { h: 'Tipo', w: 26 }, { h: 'Formato', w: 44 }, { h: 'Pontos vistos', w: 20, al: 'c' }, { h: 'Não conforme', w: 20, al: 'c' }, { h: 'Atenção imediata', w: 18, al: 'c' }, { h: 'Fotos', w: 16, al: 'c' }],
     silos.map(s => { const n = A.resumoSilo(s); return [{ t: s.tag || s.nome || '-', b: true }, 'Silo pulmão', [s.modelo, window.formaDe(s)].filter((v, k, a) => v && a.indexOf(v) === k).join(' / ') || '-', n.feitos + ' de ' + window.pontosDoSilo(s).reduce((a, x) => a + x.itens.filter(i => !i.foto).length, 0), { t: String(n.pr), b: !!n.pr, col: n.pr ? estC('pr') : INK }, { t: String(n.ur), b: !!n.ur, col: n.ur ? estC('ur') : INK }, String(nfotos(s))]; }), { size: 9 });
-  if (c.conclusao) { heading('Observações gerais da unidade'); para(c.conclusao); }
+  if (c.conclusao) { heading('Observações gerais'); para(c.conclusao); }
 
   for (const s of silos) {
     const nome = s.nome || 'Silo', Ps = window.pontosDoSilo(s);
