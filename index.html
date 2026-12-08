@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#166c47">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laudo de Silos</title>
+<title>Levantamento de Silos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -160,7 +160,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .tile b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:21px;line-height:1.1}
 .tile .prog{width:100%;height:8px}
 .tile .dot{position:absolute;top:12px;right:12px;width:14px;height:14px;border-radius:50%}
-.st5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.st5 button{padding:0 4px;font-size:15px}
+.st5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.st5 button{padding:0 4px;font-size:15px}
 .ficha .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 </style>
 </head>
@@ -591,22 +591,13 @@ window.PONTOS.forEach(s => { s.itens = s.itens.map(i => ({ id: i[0], t: i[1], ve
 window.siloElevado = s => s && ((s.base === 'Elevada' || s.base === 'Expedição') || /funil/i.test(s.fundo || ''));
 window.pontosDoSilo = s => window.PONTOS.filter(sec => !sec.cond || window.siloElevado(s));
 window.ESTADOS = [
-  { k: 'ok', t: 'Bom', c: '#1b7a43' },
-  { k: 'me', t: 'Média', c: '#b07d00' },
-  { k: 'al', t: 'Alta', c: '#d35400' },
-  { k: 'cr', t: 'Crítica', c: '#b71c1c' },
-  { k: 'na', t: 'N/A', c: '#607d8b' }
+  { k: 'ok', t: 'OK', l: 'Sem problema', c: '#1b7a43' },
+  { k: 'pr', t: 'Problema', l: 'Com problema', c: '#d35400' },
+  { k: 'ur', t: 'Urgente', l: 'Urgente', c: '#b71c1c' },
+  { k: 'na', t: 'N/A', l: 'Não se aplica', c: '#607d8b' }
 ];
-window.CRIT = [
-  { k: 'cr', t: 'CRÍTICA', d: 'Anomalia com potencial significativo de comprometer a integridade ou a segurança estrutural, exigindo controle imediato e avaliação antes da operação.' },
-  { k: 'al', t: 'ALTA', d: 'Anomalia que requer correção prioritária e análise de seus efeitos sobre a resistência, a conservação ou a operação.' },
-  { k: 'me', t: 'MÉDIA', d: 'Anomalia de conservação ou adequação que deve integrar a programação de manutenção, sem evidência de risco estrutural imediato.' }
-];
-window.PARECER = [
-  { k: 'lib', t: 'Liberado' },
-  { k: 'parc', t: 'Liberação parcial' },
-  { k: 'nao', t: 'Não liberado' }
-];
+// estados antigos (Média/Alta/Crítica) viram Problema/Urgente
+window.normEst = k => ({ me: 'pr', al: 'pr', cr: 'ur' })[k] || k || '';
 window.OPC = {
   tipo: ['Silo armazenador', 'Silo pulmão', 'Silo de expedição'],
   topo: ['Telhado cônico', 'Telhado plano', 'Topo aberto', 'Outro'],
@@ -621,7 +612,7 @@ window.REGIONAIS = [...new Set(window.UNIDADES.map(u => u[0]))].sort((a, b) => {
 </script>
 <script>{
 'use strict';
-const P = window.PONTOS, EST = window.ESTADOS, PAR = window.PARECER;
+const P = window.PONTOS, EST = window.ESTADOS, NE = window.normEst;
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -700,9 +691,8 @@ function confirmBox(msg, okTxt) {
   });
 }
 const curSilo = () => cur && cur.silos.find(s => s.id === siloId);
-function resumoSilo(s) { const n = { ok: 0, me: 0, al: 0, cr: 0, na: 0, feitos: 0 }; window.pontosDoSilo(s).forEach(sec => sec.itens.forEach(it => { const p = s.pontos[it.id]; if (!it.foto && p && n[p.s] !== undefined) { n[p.s]++; n.feitos++; } })); return n; }
-const parecerSug = s => { const n = resumoSilo(s); return n.cr ? 'nao' : n.al ? 'parc' : 'lib'; };
-function situacao(s) { const n = resumoSilo(s); if (!n.feitos) return { t: 'Não inspecionado', c: 'p4' }; const p = s.parecer || parecerSug(s); return p === 'nao' ? { t: 'Não liberado', c: 'p1' } : p === 'parc' ? { t: 'Liberação parcial' + (s.anelLim ? ' até o ' + s.anelLim + 'º anel' : ''), c: 'pam' } : { t: 'Liberado', c: 'pok' }; }
+function resumoSilo(s) { const n = { ok: 0, pr: 0, ur: 0, na: 0, feitos: 0 }; window.pontosDoSilo(s).forEach(sec => sec.itens.forEach(it => { const p = s.pontos[it.id], k = p && NE(p.s); if (!it.foto && k && n[k] !== undefined) { n[k]++; n.feitos++; } })); return n; }
+function situacao(s) { const n = resumoSilo(s), t = nPontos(s); return !n.feitos ? { t: 'Não iniciado', c: 'p4' } : n.feitos < t ? { t: 'Em andamento', c: 'pam' } : { t: 'Levantamento completo', c: 'pok' }; }
 
 /* ---------- fotos ---------- */
 async function photoData(ref) {
@@ -759,7 +749,7 @@ async function syncDown() {
     const remote = new Set(snap.docs.map(d => d.id)); for (const l of await store.all('insp')) if (!remote.has(l.id)) pushRemote(l);
   } catch (e) {}
 }
-window.APP = { photoData, resumoSilo, situacao, parecerSug, fmtDate };
+window.APP = { photoData, resumoSilo, situacao, fmtDate };
 
 /* ---------- componentes ---------- */
 function ta(id, bind, v, ph) { return '<button class="bigmic" type="button" data-act="mic" data-for="' + id + '">' + ic.mic + '<span>Falar</span></button><div class="partial" data-partial="' + id + '"></div><textarea id="' + id + '" data-b="' + bind + '" placeholder="' + esc(ph || '') + '">' + esc(v) + '</textarea>'; }
@@ -778,11 +768,11 @@ function render() { renderTop(); setSync(); if (!cur) return renderHome(); if (c
 
 async function renderHome() {
   const list = (await store.all('insp')).filter(i => !i.deleted && i.kind === 'insp2').sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  app.innerHTML = '<section class="hero"><div class="stack"><h1>Inspeção de silos</h1><p class="mute" style="margin:0">Escolha a unidade, adicione os silos e, em cada um, tire as fotos e descreva o que está vendo na base, por fora, no teto e por dentro. No final, gere o laudo em PDF.</p><div class="row"><button class="btn pri" data-act="new-insp">' + ic.plus + 'Nova inspeção</button></div></div>' + SILO_SVG + '</section>' +
+  app.innerHTML = '<section class="hero"><div class="stack"><h1>Inspeção de silos</h1><p class="mute" style="margin:0">Escolha a unidade, adicione os silos e, em cada um, tire as fotos e descreva o que está vendo na base, por fora, no teto e por dentro. No final, gere o relatório em PDF para a equipe técnica avaliar.</p><div class="row"><button class="btn pri" data-act="new-insp">' + ic.plus + 'Nova inspeção</button></div></div>' + SILO_SVG + '</section>' +
     '<h2 style="margin:8px 0 12px">Inspeções</h2>' +
     (list.length ? '<div class="list">' + list.map(i => {
-      const sil = i.silos || [], cr = sil.filter(s => resumoSilo(s).cr).length;
-      return '<div class="card icard" data-act="open" data-id="' + esc(i.id) + '" role="button" tabindex="0"><div class="th">' + ic.doc + '</div><div class="grow"><b style="font-size:18px">' + esc(i.unidade || 'Unidade sem nome') + '</b><div class="mute small">' + esc([fmtDate(i.data), i.inspetor].filter(Boolean).join(' · ')) + '</div><div class="row" style="margin-top:6px;gap:6px"><span class="pill p4">' + sil.length + ' silo(s)</span>' + (cr ? '<span class="pill p1">' + cr + ' com ponto crítico</span>' : '') + '</div></div><button class="ib" data-act="del-insp" data-id="' + esc(i.id) + '" aria-label="Excluir inspeção">' + ic.trash + '</button></div>';
+      const sil = i.silos || [], cr = sil.filter(s => resumoSilo(s).ur).length;
+      return '<div class="card icard" data-act="open" data-id="' + esc(i.id) + '" role="button" tabindex="0"><div class="th">' + ic.doc + '</div><div class="grow"><b style="font-size:18px">' + esc(i.unidade || 'Unidade sem nome') + '</b><div class="mute small">' + esc([fmtDate(i.data), i.inspetor].filter(Boolean).join(' · ')) + '</div><div class="row" style="margin-top:6px;gap:6px"><span class="pill p4">' + sil.length + ' silo(s)</span>' + (cr ? '<span class="pill p1">' + cr + ' com ponto urgente</span>' : '') + '</div></div><button class="ib" data-act="del-insp" data-id="' + esc(i.id) + '" aria-label="Excluir inspeção">' + ic.trash + '</button></div>';
     }).join('') + '</div>' : '<div class="card empty">Nenhuma inspeção ainda. Toque em <b>Nova inspeção</b> para começar.</div>');
 }
 function unidSel() {
@@ -799,15 +789,15 @@ function vInsp() {
     unidSel() + '</div><div class="g3">' +
     '<label class="f"><span>Data</span><input type="date" data-b="data" value="' + esc(cur.data) + '"></label>' +
     '<label class="f"><span>Nome completo</span><input type="text" data-b="inspetor" value="' + esc(cur.inspetor) + '" placeholder="Seu nome completo"></label></div>' +
-    '<details><summary class="small" style="cursor:pointer;color:var(--brand);font-weight:600">Mais dados para o laudo (opcional)</summary><div class="g2" style="margin-top:10px"><label class="f"><span>Endereço da unidade</span><input type="text" data-b="endereco" value="' + esc(cur.endereco) + '"></label><label class="f"><span>Nº da ART</span><input type="text" data-b="art" value="' + esc(cur.art) + '"></label></div></details></div>' +
+    '<details><summary class="small" style="cursor:pointer;color:var(--brand);font-weight:600">Mais dados (opcional)</summary><div class="g2" style="margin-top:10px"><label class="f"><span>Endereço da unidade</span><input type="text" data-b="endereco" value="' + esc(cur.endereco) + '"></label><label class="f"><span>Telefone para contato</span><input type="tel" data-b="fone" value="' + esc(cur.fone) + '"></label></div></details></div>' +
     '<h2 style="margin-top:10px">Silos</h2>' +
     (cur.silos.length ? '<div class="list">' + cur.silos.map(s => {
       const n = resumoSilo(s), st = situacao(s), nf = Object.values(s.pontos).reduce((a, p) => a + (p.fotos || []).length, 0);
-      return '<div class="card icard" data-act="silo" data-id="' + s.id + '" role="button" tabindex="0"><div class="grow"><b style="font-size:20px">' + esc(s.nome) + '</b><div class="small mute">' + n.feitos + ' de ' + nPontos(s) + ' pontos · ' + nf + ' foto(s)</div><div class="prog" style="margin:8px 0"><i style="width:' + Math.round(100 * n.feitos / nPontos(s)) + '%"></i></div><div class="row" style="gap:6px"><span class="pill ' + st.c + '">' + st.t + '</span>' + (n.cr ? '<span class="pill p1">' + n.cr + ' crítica</span>' : '') + (n.al ? '<span class="pill p2">' + n.al + ' alta</span>' : '') + (n.me ? '<span class="pill p3">' + n.me + ' média</span>' : '') + '</div></div>' + ic.next + '</div>';
+      return '<div class="card icard" data-act="silo" data-id="' + s.id + '" role="button" tabindex="0"><div class="grow"><b style="font-size:20px">' + esc(s.nome) + '</b><div class="small mute">' + n.feitos + ' de ' + nPontos(s) + ' pontos · ' + nf + ' foto(s)</div><div class="prog" style="margin:8px 0"><i style="width:' + Math.round(100 * n.feitos / nPontos(s)) + '%"></i></div><div class="row" style="gap:6px"><span class="pill ' + st.c + '">' + st.t + '</span>' + (n.ur ? '<span class="pill p1">' + n.ur + ' urgente</span>' : '') + (n.pr ? '<span class="pill p2">' + n.pr + ' com problema</span>' : '') + '</div></div>' + ic.next + '</div>';
     }).join('') + '</div>' : '<div class="card empty">Nenhum silo ainda.</div>') +
     '<button class="btn" data-act="add-silo" style="width:100%">' + ic.plus + 'Adicionar silo</button>' +
     '<div class="card stack" style="margin-top:18px"><h3>Observações gerais da unidade (opcional)</h3>' + ta('tConcl', 'conclusao', cur.conclusao, 'Ex.: Silos 1 e 3 sem problemas; silo 2 precisa de troca de chapas antes da safra.') + '</div>' +
-    '<div class="card stack" style="border-color:var(--brand)"><h2>Laudo</h2><p class="mute" style="margin:0">Gera o laudo técnico no modelo de Relatório de Avaliação Técnica: um laudo completo para cada silo, todos no mesmo PDF. Dentro de cada silo também dá para gerar só o dele.</p><div class="row"><button class="btn pri" data-act="pdf"' + (cur.silos.length ? '' : ' disabled') + '>' + ic.doc + 'Gerar laudo de todos os silos</button></div><div id="pdfOut"></div></div></div>';
+    '<div class="card stack" style="border-color:var(--brand)"><h2>Relatório</h2><p class="mute" style="margin:0">Gera o relatório do levantamento com a ficha, o que foi encontrado e as fotos de cada silo, para a equipe técnica avaliar. Dentro de cada silo também dá para gerar só o dele.</p><div class="row"><button class="btn pri" data-act="pdf"' + (cur.silos.length ? '' : ' disabled') + '>' + ic.doc + 'Gerar relatório de todos os silos</button></div><div id="pdfOut"></div></div></div>';
 }
 const DES = {
   'Telhado cônico': '<path d="M10 30 L40 10 L70 30Z" class="d1"/><rect x="10" y="30" width="60" height="34" class="d2"/>',
@@ -825,14 +815,8 @@ const DES = {
 const PREF = { 'Silo armazenador': 'SIL', 'Silo pulmão': 'SIP', 'Silo de expedição': 'SEX' };
 const NUMS = Array.from({ length: 999 }, (_, k) => String(k + 1).padStart(4, '0'));
 const FICHA = [['fundo', 'Fundo', ['Fundo plano', 'Com funil (tremonha)']], ['base', 'Base', ['Não elevada', 'Elevada', 'Expedição']]];
-const REC_T = { lib: 'Pode usar', parc: 'Com restrição', nao: 'Não pode usar' };
-const REC_IC = {
-  lib: '<circle cx="24" cy="24" r="21" fill="currentColor"/><path d="M14 25 L21 32 L34 17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
-  parc: '<path d="M24 4 L45 42 L3 42Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 17 L24 30" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="36.5" r="2.8" fill="#fff"/>',
-  nao: '<circle cx="24" cy="24" r="21" fill="currentColor"/><path d="M16 16 L32 32 M32 16 L16 32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
-};
 function vSilo() {
-  const s = curSilo(), i = cur.silos.indexOf(s), b0 = 'silos.' + i, sug = parecerSug(s), par = s.parecer || '', O = window.OPC;
+  const s = curSilo(), i = cur.silos.indexOf(s), b0 = 'silos.' + i, O = window.OPC;
   const inp = (k, lab, ph, im) => '<label class="f"><span>' + lab + '</span><input type="text"' + (im ? ' inputmode="decimal"' : '') + ' data-b="' + b0 + '.' + k + '" value="' + esc(s[k]) + '" placeholder="' + esc(ph || '') + '"></label>';
   const selx = (k, opts, lab) => '<label class="f"><span>' + lab + '</span><select data-b="' + b0 + '.' + k + '">' + opts.map(o => '<option value="' + esc(o) + '"' + (o === (s[k] || '') ? ' selected' : '') + '>' + esc(o || 'Não informado') + '</option>').join('') + '</select></label>';
   const ficha = '<section class="card stack ficha"><h2>Ficha do silo</h2><div class="g2">' + inp('nome', 'Nome', 'Ex.: Silo 02') + selx('tipo', O.tipo, 'Tipo') + '</div>' + '<label class="f"><span>TAG</span><div class="row" style="flex-wrap:nowrap;gap:6px"><input type="text" style="width:6em;text-transform:uppercase" data-b="' + b0 + '.tagPre" value="' + esc(s.tagPre ?? PREF[s.tipo] ?? '') + '" aria-label="Prefixo da TAG"><select style="width:8em" data-b="' + b0 + '.tagNum" aria-label="Número da TAG">' + NUMS.map(n => '<option' + (n === (s.tagNum || '0001') ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></label>' + '<div class="g2">' + selx('fab', O.fab, 'Fabricante') + (s.fab === 'Outro' ? inp('fabOutro', 'Qual fabricante?', 'Digite o nome do fabricante') : '') + '</div>' +
@@ -844,11 +828,10 @@ function vSilo() {
   app.innerHTML = '<div class="stack"><div class="row"><button class="btn sm" data-act="back">' + ic.back + 'Silos</button><span class="grow"></span><button class="btn sm warn" data-act="del-silo">' + ic.trash + 'Excluir</button></div>' + ficha +
     '<h2 style="margin-top:8px">Inspeção por local</h2><p class="small mute" style="margin:0">Toque em cada local, fale o que está vendo e tire as fotos.</p><div class="tiles">' +
     tile('Geral', 'Fotos do silo', 0, 0, '', nv + ' foto(s)') +
-    secs.map(sec => { const its = sec.itens; const st = its.map(it => (s.pontos[it.id] || {}).s); const f = st.filter(Boolean).length; const worst = st.includes('cr') ? '#b71c1c' : st.includes('al') ? '#d35400' : st.includes('me') ? '#b07d00' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
-    '<section class="sec card stack" style="border-color:var(--brand)"><h2>Recomendação final</h2><p class="small mute" style="margin:0">Escolha se o silo pode ser usado. O app sugere com base no que foi marcado.</p><div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (par === o.k) + '"><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + REC_T[o.k] + '</b><span>' + o.t + '</span>' + (o.k === sug ? '<em>sugerido</em>' : '') + '</button>').join('') + '</div>' +
-    ((par || sug) === 'parc' ? '<label class="f"><span>Carregamento permitido até o anel nº</span><input type="text" inputmode="numeric" data-b="' + b0 + '.anelLim" value="' + esc(s.anelLim) + '" placeholder="Ex.: 15"></label>' : '') +
+    secs.map(sec => { const its = sec.itens; const st = its.map(it => NE((s.pontos[it.id] || {}).s)); const f = st.filter(Boolean).length; const worst = st.includes('ur') ? '#b71c1c' : st.includes('pr') ? '#d35400' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
+    '<section class="sec card stack" style="border-color:var(--brand)"><h2>Finalizar este silo</h2>' +
     '<b>Outras observações</b>' + ta('tSilo', b0 + '.conclusao', s.conclusao, 'Qualquer outra coisa que você viu neste silo.') +
-    '<div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar laudo deste silo</button></div><div id="pdfOut"></div></section>' +
+    '<div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar relatório deste silo</button></div><div id="pdfOut"></div></section>' +
     '<div class="row">' + (i > 0 ? '<button class="btn" data-act="silo" data-id="' + cur.silos[i - 1].id + '">' + ic.back + esc(cur.silos[i - 1].nome) + '</button>' : '') + '<span class="grow"></span>' + (i < cur.silos.length - 1 ? '<button class="btn pri" data-act="silo" data-id="' + cur.silos[i + 1].id + '">' + esc(cur.silos[i + 1].nome) + ic.next + '</button>' : '<button class="btn pri" data-act="back">Concluir</button>') + '</div></div>';
 }
 function vCat() {
@@ -857,12 +840,12 @@ function vCat() {
   const nxt = all[ci + 1];
   app.innerHTML = '<div class="stack"><div class="row"><button class="btn sm" data-act="cat-back">' + ic.back + esc(s.nome) + '</button></div><h1>' + esc(sec.sec === 'Geral' ? 'Fotos do silo' : sec.sec) + '</h1>' + (sec.aviso ? '<p class="note" style="border-color:var(--c1)">' + esc(sec.aviso) + '</p>' : '') +
     sec.itens.map(it => {
-      const p = Object.assign({ s: '', d: '', fotos: [] }, s.pontos[it.id]), base = b0 + '.pontos.' + it.id, prob = /^(me|al|cr)$/.test(p.s);
+      const p = Object.assign({ s: '', d: '', fotos: [] }, s.pontos[it.id]), base = b0 + '.pontos.' + it.id, k0 = NE(p.s);
       return '<div class="card stack" id="pt-' + it.id + '"><div><h3>' + esc(it.t) + '</h3><p class="small mute" style="margin:4px 0 0"><b>Olhar:</b> ' + esc(it.ver) + '</p></div>' +
-        (it.foto ? '' : '<div class="chips st5">' + EST.map(e => '<button data-act="st" data-pt="' + it.id + '" data-v="' + e.k + '" aria-pressed="' + (p.s === e.k) + '" style="' + (p.s === e.k ? 'background:' + e.c + ';border-color:' + e.c : 'color:' + e.c) + '">' + e.t + '</button>').join('') + '</div>' + ta('d-' + it.id, base + '.d', p.d, 'Toque em Falar e diga o que está vendo: onde fica (anel, lado), quanto, qual o tamanho…')) +
+        (it.foto ? '' : '<div class="chips st5">' + EST.map(e => '<button data-act="st" data-pt="' + it.id + '" data-v="' + e.k + '" title="' + e.l + '" aria-pressed="' + (k0 === e.k) + '" style="' + (k0 === e.k ? 'background:' + e.c + ';border-color:' + e.c : 'color:' + e.c) + '">' + e.t + '</button>').join('') + '</div>' + ta('d-' + it.id, base + '.d', p.d, 'Toque em Falar e diga o que está vendo: onde fica (anel, lado), quanto, qual o tamanho…')) +
         (p.fotos.length ? '<div class="photos">' + p.fotos.map((r, j) => '<div class="ph"><img data-pid="' + esc(r.id) + '" data-aid="' + esc(r.aid || '') + '" alt=""><button class="x ib" data-act="del-photo" data-pt="' + it.id + '" data-j="' + j + '" aria-label="Remover foto">' + ic.x + '</button>' + (it.foto ? '<input type="text" data-b="' + base + '.fotos.' + j + '.cap" value="' + esc(r.cap) + '" placeholder="Legenda (ex.: Vista do equipamento)">' : '') + '</div>').join('') + '</div>' : '') +
-        '<div class="row"><button class="btn" data-act="add-photo" data-kind="cam" data-pt="' + it.id + '">' + ic.cam + 'Tirar foto</button><button class="btn" data-act="add-photo" data-kind="gal" data-pt="' + it.id + '">' + ic.img + 'Galeria</button>' + ((it.foto || !window.claude) ? '' : '<button class="btn sm aiBtn" data-act="ai" data-pt="' + it.id + '">' + ic.spark + 'Redigir no estilo do laudo</button>') + '</div>' +
-        (prob ? '<details><summary class="small" style="cursor:pointer;color:var(--brand);font-weight:600">Serviço recomendado (opcional)</summary><div class="stack" style="margin-top:8px"><label class="f"><span>Serviço</span><input type="text" data-b="' + base + '.serv" value="' + esc(p.serv) + '" placeholder="Ex.: Substituir as chapas deformadas"></label><div class="g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="f"><span>Qtd.</span><input type="text" data-b="' + base + '.qtd" value="' + esc(p.qtd) + '" placeholder="A confirmar"></label><label class="f"><span>Unid.</span><input type="text" data-b="' + base + '.unid" value="' + esc(p.unid) + '" placeholder="un., m², vb."></label></div></div></details>' : '') + '</div>';
+        '<div class="row"><button class="btn" data-act="add-photo" data-kind="cam" data-pt="' + it.id + '">' + ic.cam + 'Tirar foto</button><button class="btn" data-act="add-photo" data-kind="gal" data-pt="' + it.id + '">' + ic.img + 'Galeria</button>' + ((it.foto || !window.claude) ? '' : '<button class="btn sm aiBtn" data-act="ai" data-pt="' + it.id + '">' + ic.spark + 'Organizar o texto</button>') + '</div>' +
+        '' + '</div>';
     }).join('') +
     '<div class="row"><button class="btn" data-act="cat-back">' + ic.back + 'Voltar</button><span class="grow"></span>' + (nxt ? '<button class="btn pri" data-act="cat" data-id="' + esc(nxt.sec) + '">' + esc(nxt.sec) + ic.next + '</button>' : '<button class="btn pri" data-act="cat-back">Concluir</button>') + '</div></div>';
 }
@@ -871,8 +854,8 @@ function renderCfg() {
   el.innerHTML = '<div class="in"><div class="hd"><b class="grow" style="font-size:18px">Configurações</b><button class="btn pri sm" data-act="cfg-close">Fechar</button></div><div class="bd stack">' +
     '<label class="f"><span>Empresa</span><input type="text" data-s="empresa" value="' + esc(S.empresa) + '"></label>' +
     '<label class="f"><span>Nome completo (padrão)</span><input type="text" data-s="inspetor" value="' + esc(S.inspetor) + '" placeholder="Seu nome completo, já preenchido em cada nova inspeção"></label>' +
-    '<div class="g3"><label class="f"><span>Formação</span><input type="text" data-s="formacao" value="' + esc(S.formacao) + '" placeholder="Ex.: Engenheiro Civil"></label><label class="f"><span>CREA</span><input type="text" data-s="crea" value="' + esc(S.crea) + '"></label><label class="f"><span>Cidade de emissão</span><input type="text" data-s="cidade" value="' + esc(S.cidade) + '" placeholder="Ex.: Maringá"></label></div>' +
-    '<div><b>Logo da empresa</b><p class="small mute" style="margin:2px 0 8px">Aparece no app e no cabeçalho do laudo. Padrão: Cocamar.</p><div class="row"><img id="cfgLogo" class="' + ((S.logo || LOGO0) ? '' : 'hide') + '" src="' + esc(S.logo || LOGO0) + '" alt="Logo" style="height:56px;max-width:200px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px"><button class="btn" data-act="logo">' + ic.img + 'Escolher logo</button>' + (S.logo ? '<button class="btn warn sm" data-act="logo-del">Remover</button>' : '') + '</div></div>' +
+    '<label class="f"><span>Cargo / função</span><input type="text" data-s="formacao" value="' + esc(S.formacao) + '" placeholder="Ex.: Supervisor de unidade"></label>' +
+    '<div><b>Logo da empresa</b><p class="small mute" style="margin:2px 0 8px">Aparece no app e no cabeçalho do relatório. Padrão: Cocamar.</p><div class="row"><img id="cfgLogo" class="' + ((S.logo || LOGO0) ? '' : 'hide') + '" src="' + esc(S.logo || LOGO0) + '" alt="Logo" style="height:56px;max-width:200px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px"><button class="btn" data-act="logo">' + ic.img + 'Escolher logo</button>' + (S.logo ? '<button class="btn warn sm" data-act="logo-del">Remover</button>' : '') + '</div></div>' +
     '<p class="small mute" style="margin:0">' + (RC ? 'As inspeções ficam salvas neste aparelho e na sua conta, visíveis só para você.' : 'As inspeções ficam salvas neste aparelho.') + '</p></div></div>';
   document.body.appendChild(el);
 }
@@ -883,9 +866,9 @@ async function aiPonto(btn) {
   const it = P.flatMap(x => x.itens.map(i => Object.assign({ sec: x.sec }, i))).find(i => i.id === id);
   btn.disabled = true; btn.textContent = 'Redigindo…';
   try {
-    const r = await SAMPLE('Você é engenheiro e redige laudos técnicos de avaliação estrutural de silos metálicos de grãos. Transforme a anotação de campo abaixo (ditada por voz, pode ter erros) no parágrafo de "Não conformidade" do laudo, em português do Brasil, linguagem técnica formal, de 3 a 5 frases: comece com "Durante a vistoria técnica, foi constatada/identificada...", descreva a condição e a localização, explique o mecanismo ou a causa provável e o risco para a integridade, a estanqueidade ou a operação do silo. Não invente medidas, quantidades ou localizações que não estejam na anotação. Responda só com o parágrafo, sem o rótulo "Não conformidade:".\n\nEquipamento: ' + s.nome + ' (' + s.tipo + ')\nPonto inspecionado: ' + it.sec + ' - ' + it.t + '\nCriticidade marcada: ' + ((EST.find(e => e.k === p.s) || {}).t || 'não marcada') + '\nAnotação: ' + p.d);
+    const r = await SAMPLE('Você ajuda o pessoal de campo a registrar o que viram numa inspeção de silo metálico de grãos. Reescreva a anotação abaixo (ditada por voz, pode ter erros) de forma clara, objetiva e organizada, em português do Brasil, em 1 a 4 frases: o que foi visto, onde (anel, lado, altura) e o tamanho ou a quantidade, quando informados. Corrija erros de ditado. Não dê parecer, não classifique gravidade, não diga se o silo pode ou não ser usado e não invente nada que não esteja na anotação. Responda só com o texto.\n\nEquipamento: ' + s.nome + ' (' + s.tipo + ')\nPonto: ' + it.sec + ' - ' + it.t + '\nAnotação: ' + p.d);
     p.d = r.text.trim(); save(); const y = window.scrollY; render(); window.scrollTo(0, y); toast('Texto revisado. Confira antes de seguir.');
-  } catch (e) { if (e && e.code === 'not_granted') document.body.classList.remove('has-ai'); toast('Não foi possível usar a IA agora.'); btn.disabled = false; btn.innerHTML = ic.spark + 'Redigir no estilo do laudo'; }
+  } catch (e) { if (e && e.code === 'not_granted') document.body.classList.remove('has-ai'); toast('Não foi possível usar a IA agora.'); btn.disabled = false; btn.innerHTML = ic.spark + 'Organizar o texto'; }
 }
 
 /* ---------- ditado por voz ---------- */
@@ -921,13 +904,13 @@ function micClick(btn) {
 /* ---------- ações ---------- */
 async function openInsp(id) { const i = await store.get('insp', id); if (!i) return; cur = i; (cur.silos || []).forEach(s => Object.values(s.pontos || {}).forEach(p => { if (p.s === 'at') p.s = 'me'; })); siloId = null; store.put('kv', id, 'last'); render(); window.scrollTo(0, 0); uploadPending(cur); }
 async function genPdf(btn, silos) {
-  const out = $('#pdfOut'); btn.disabled = true; out.innerHTML = '<p class="mute">Montando o laudo…</p>';
+  const out = $('#pdfOut'); btn.disabled = true; out.innerHTML = '<p class="mute">Montando o relatório…</p>';
   try {
     if (!window.jspdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'jspdf.umd.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     const blob = await window.gerarLaudoPDF(cur, silos, S, m => { out.innerHTML = '<p class="mute"></p>'; out.firstChild.textContent = m; });
-    const name = ('Laudo ' + (silos.length === 1 ? silos[0].nome : 'silos') + ' ' + (cur.unidade || '') + ' ' + fmtDate(cur.data).replace(/\//g, '-')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const name = ('Levantamento ' + (silos.length === 1 ? silos[0].nome : 'silos') + ' ' + (cur.unidade || '') + ' ' + fmtDate(cur.data).replace(/\//g, '-')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
     lastPdf = { blob, name };
-    out.innerHTML = '<p class="note" style="margin-top:6px">Laudo gerado.</p><div class="row"><button class="btn pri" data-act="pdf-save">' + ic.dl + 'Baixar PDF</button><a class="btn" id="pdfOpen" target="_blank" rel="noopener">Abrir em nova aba</a></div>';
+    out.innerHTML = '<p class="note" style="margin-top:6px">Relatório gerado.</p><div class="row"><button class="btn pri" data-act="pdf-save">' + ic.dl + 'Baixar PDF</button><a class="btn" id="pdfOpen" target="_blank" rel="noopener">Abrir em nova aba</a></div>';
     $('#pdfOpen').href = URL.createObjectURL(blob); if (!DL) $('[data-act=pdf-save]').classList.add('hide');
   } catch (e) { console.error(e); out.innerHTML = '<p class="note">Não foi possível gerar o PDF.</p>'; }
   btn.disabled = false;
@@ -951,15 +934,14 @@ document.addEventListener('click', async e => {
     case 'fic': s[el.dataset.k] = el.dataset.v; save(); { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
     case 'back': siloId = null; catId = null; render(); window.scrollTo(0, 0); break;
     case 'del-silo': if (s && await confirmBox('Excluir ' + s.nome + ' desta inspeção?', 'Excluir')) { cur.silos = cur.silos.filter(x => x !== s); siloId = null; save(); render(); } break;
-    case 'st': { const p = ponto(s, el.dataset.pt); p.s = p.s === el.dataset.v ? '' : el.dataset.v; save(); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
+    case 'st': { const p = ponto(s, el.dataset.pt); p.s = NE(p.s) === el.dataset.v ? '' : el.dataset.v; save(); const y = window.scrollY; render(); window.scrollTo(0, y); break; }
     case 'add-photo': photoTarget = ponto(s, el.dataset.pt).fotos; $(el.dataset.kind === 'cam' ? '#fileCam' : '#fileGal').click(); break;
     case 'del-photo': if (await confirmBox('Remover esta foto?', 'Remover')) { ponto(s, el.dataset.pt).fotos.splice(+el.dataset.j, 1); save(); const y = window.scrollY; render(); window.scrollTo(0, y); } break;
     case 'mic': micClick(el); break;
     case 'ai': aiPonto(el); break;
     case 'pdf': genPdf(el, cur.silos); break;
     case 'pdf-silo': genPdf(el, [s]); break;
-    case 'par': s.parecer = s.parecer === el.dataset.v ? '' : el.dataset.v; save(); { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
-    case 'pdf-save': savePdf(); break;
+        case 'pdf-save': savePdf(); break;
     case 'logo': photoTarget = 'logo'; $('#fileOne').click(); break;
     case 'logo-del': S.logo = ''; saveSettings(); renderTop(); $('#cfg').remove(); renderCfg(); break;
     case 'cfg-close': $('#cfg') && $('#cfg').remove(); render(); break;
@@ -998,16 +980,16 @@ window.addEventListener('offline', setSync);
 })();
 }
 </script>
-<script>/* Laudo técnico de silos em PDF (jsPDF), no modelo "Relatório de Avaliação Técnica". Um laudo completo por silo. */
+<script>/* Relatório de levantamento de campo de silos em PDF (jsPDF). Registra o que foi visto, sem parecer técnico. */
 window.gerarLaudoPDF = async function (c, silos, S, progress) {
-  const A = window.APP, P = window.PONTOS, EST = window.ESTADOS, CRIT = window.CRIT;
+  const A = window.APP, P = window.PONTOS, EST = window.ESTADOS, NE = window.normEst;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const L = 20, W = 170, RX = 190, TOP = 32, BOT = 276;
   const BR = [22, 108, 71], GR = [95, 105, 100], INK = [25, 30, 28];
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  const estC = k => hex((EST.find(e => e.k === k) || { c: '#5f6964' }).c);
-  const critT = k => (CRIT.find(x => x.k === k) || {}).t || '';
+  const estC = k => hex((EST.find(e => e.k === NE(k)) || { c: '#5f6964' }).c);
+  const estT = k => (EST.find(e => e.k === NE(k)) || {}).l || 'Não verificado';
   const clean = s => String(s ?? '').replace(/[–—−]/g, '-').replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/ /g, ' ').replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff]/g, '');
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const ext = iso => { if (!iso) return ''; const [yy, m, d] = iso.split('-'); return pad(+d) + ' de ' + MESES[+m - 1] + ' de ' + yy; };
@@ -1067,124 +1049,87 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
     return dh;
   }
   const caption = t => { font(8.5, 'italic', GR); doc.splitTextToSize(clean(t), W).forEach(s => { doc.text(s, L + W / 2, y + 3.2, { align: 'center' }); y += 3.8; }); y += 3; };
-  const insp = [c.inspetor, S.formacao].filter(Boolean).join(' - ');
 
-  async function laudoSilo(s, first) {
-    const nome = s.nome || 'Silo', tipo = (s.tipo || 'silo').toLowerCase(), D = num(s.diametro), unid = c.unidade || '';
-    const Ps = window.pontosDoSilo(s), elev = window.siloElevado(s);
-    const vista = (s.pontos.vista && s.pontos.vista.fotos) || [];
-    const ncs = []; Ps.forEach(sec => sec.itens.forEach(it => { const p = s.pontos[it.id]; if (!it.foto && p && /^(me|al|cr)$/.test(p.s)) ncs.push({ sec, it, p }); }));
-    ncs.sort((a, b) => ['cr', 'al', 'me'].indexOf(a.p.s) - ['cr', 'al', 'me'].indexOf(b.p.s));
-    const n = A.resumoSilo(s), parK = s.parecer || A.parecerSug(s);
-    const startPage = first ? 1 : doc.getNumberOfPages() + 1; if (!first) newPage(); y = TOP; toc = [];
-    progress && progress('Montando o laudo do ' + nome + '…');
-
-    /* capa */
-    table([{ h: 'Versão', w: 25, al: 'c' }, { h: 'Data', w: 35, al: 'c' }, { h: 'Comentários', w: 110 }], [['1.0', A.fmtDate(c.data), 'Versão inicial']]);
-    const box = rows => { const sy = y; rows.forEach(([k, v]) => rich([{ t: k, b: true }, { t: v || '--' }], { size: 10, align: 'left', after: 0.8, x: L + 3, w: W - 6 })); doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.4); doc.rect(L, sy - 2, W, y - sy + 3); y += 7; };
-    y += 2; box([['Unidade:', unid + (c.regional ? ' (' + c.regional + ')' : '')], ['Tipo:', 'Unidade de Recebimento de Grãos (URG)'], ['Equipamento:', nome + ' (' + tipo + ')']]);
-    box([['NATUREZA:', 'Avaliação'], ['LOCAL:', c.endereco || unid], ['ANO CONSTRUÇÃO:', '--'], ['PROPRIETÁRIO:', S.empresa]]);
-    if (vista[0]) { const h = await img(vista[0], W, 70); y += h + 5; } else y += 20;
-    font(10, 'normal'); doc.text('Finalidade:', L + 10, y); y += 4; doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.4); doc.line(L + 10, y, RX - 10, y); y += 3;
-    rich([{ t: 'Avaliar deformações e rupturas estruturais', b: true }], { size: 17, align: 'center', x: L + 10, w: W - 20, after: 1 }); doc.line(L + 10, y, RX - 10, y); y += 12;
-    font(10, 'normal'); doc.text('Equipe técnica:', RX - 10, y, { align: 'right' }); y += 6; doc.text(clean(insp || '-'), RX - 10, y, { align: 'right' }); y += 12;
-    doc.text(clean((S.cidade ? S.cidade + ', ' : '') + ext(c.data)), RX - 10, Math.min(y, BOT - 4), { align: 'right' });
-
-    /* corpo */
-    newPage();
-    heading('1. Resumo Executivo');
-    const top = ncs.slice(0, 6).map(x => x.it.t.toLowerCase());
-    para('O presente Laudo Técnico apresenta a avaliação das condições estruturais do ' + nome + ' da ' + S.empresa + (unid ? ', unidade ' + unid : '') + (D ? ', com diâmetro de ' + s.diametro + ' m' : '') + (s.aneis ? ' e ' + s.aneis + ' anéis' : '') + ', com base na vistoria realizada em ' + ext(c.data) + ' e nos registros fotográficos obtidos.\n' +
-      (ncs.length ? 'Foram identificadas ' + ncs.length + ' não conformidade' + (ncs.length > 1 ? 's' : '') + ' (' + ['cr', 'al', 'me'].filter(k => n[k]).map(k => n[k] + ' de criticidade ' + critT(k).toLowerCase()).join(', ') + '), relacionadas a: ' + top.join('; ') + '.' : 'Não foram identificadas não conformidades relevantes nos pontos inspecionados.') + '\n' +
-      (parK === 'nao' ? 'Diante da gravidade das condições observadas, estabelece-se parecer técnico de não liberação do equipamento para operação até a execução das adequações e nova avaliação técnica.' : parK === 'parc' ? 'Diante dessas condições, a utilização ' + (s.anelLim ? 'até o ' + s.anelLim + 'º anel ' : '') + 'é considerada somente como possibilidade de operação parcial, condicionada à validação da segurança estrutural para essa condição de carregamento. A liberação integral depende das adequações e de inspeção técnica conclusiva.' : 'As condições observadas permitem a liberação do equipamento para operação, mantidas as recomendações de manutenção indicadas.') +
-      (ncs.length ? ' O documento inclui as recomendações, a classificação de criticidade e o plano de adequações para contratação.' : ''));
-    heading('2. Identificação das Partes Interessadas');
-    table([{ h: 'Campo', w: 55 }, { h: 'Identificação', w: 115 }], [['Contratante', S.empresa], ['Unidade', unid], ...(c.regional ? [['Regional', c.regional]] : []), ['Equipamento', nome], ['Responsável técnico', insp || '-'], ['CREA', S.crea || '-'], ['Data da vistoria', A.fmtDate(c.data)], ['ART', c.art || 'Pendente de informação']].map(r => [{ t: r[0], b: true }, r[1]]));
-    heading('3. Objetivo');
-    para('O presente Laudo Técnico tem como objetivo avaliar as condições estruturais e de conservação do equipamento inspecionado, identificando anomalias que possam comprometer sua integridade, estabilidade e segurança operacional.\nA avaliação contempla a análise das condições observadas durante a vistoria, incluindo deformações, corrosão, desgastes, danos estruturais e demais irregularidades que possam afetar o desempenho dos componentes.\nCom base nas constatações e nos registros fotográficos, são apresentadas as recomendações técnicas e as medidas necessárias para manutenção, recuperação, adequação ou substituição dos elementos comprometidos, subsidiando a tomada de decisão pela contratante.');
-    heading('4. Método');
-    para('A avaliação foi desenvolvida por inspeção técnica predominantemente visual, com registros fotográficos externos e internos, seguindo roteiro padronizado que contempla base e fundação' + (elev ? ', colunas de sustentação, funil e registros de descarga' : '') + ', chaparia e montantes do costado, parafusos e emendas, portas, acessos, sistema de aeração e descarga, cobertura e sua estrutura de sustentação, vedação, termometria, piso elevado de aeração (' + n.feitos + ' pontos verificados).\nNão foram realizadas, nesta avaliação, medições de espessura, levantamento dimensional completo dos elementos deformados, memorial de cálculo ou ensaios estruturais. As substituições indicadas deverão ser confirmadas mediante inspeção próxima e verificação de engenharia.');
-    heading('5. Premissas, Ressalvas e Limitações');
-    para('As constatações refletem as condições observadas na vistoria de ' + ext(c.data) + '. A inspeção visual não permite determinar, isoladamente, a espessura residual das chapas, a resistência das ligações, a origem dos esforços ou a capacidade operacional segura do silo. O projeto estrutural original e os registros de carregamento não foram disponibilizados.\nAs recomendações e quantidades preliminares não substituem o levantamento executivo, o dimensionamento das intervenções ou os procedimentos de segurança para trabalho em altura e em espaço confinado (NR-35 e NR-33).');
-    heading('6. Características do Equipamento');
-    table([{ h: 'Característica', w: 60 }, { h: 'Descrição', w: 110 }], [['Identificação', nome], ['Tipo', s.tipo], ['TAG', s.tag], ['Fabricante', s.fab === 'Outro' ? (s.fabOutro || '') : s.fab], ['Unidade', S.empresa + (unid ? ' - ' + unid : '')], ['Fundo', s.fundo], ['Base', s.base], ['Diâmetro', D ? s.diametro + ' m' : 'Não informado'], ['Número de anéis', s.aneis || 'Não informado'], ['Altura do corpo', s.altura && s.altura + ' m'], ['Capacidade', s.capacidade && s.capacidade + ' t'], ['Perímetro geométrico do costado', D ? (Math.PI * D).toFixed(2).replace('.', ',') + ' m (referência dimensional)' : 'Não calculado']].filter(r => r[1]).map(r => [{ t: r[0], b: true }, r[1]]));
-    heading('7. Critérios de Criticidade');
-    table([{ h: 'Classificação', w: 35 }, { h: 'Descrição', w: 135 }], CRIT.map(k => [{ t: k.t, b: true, col: estC(k.k) }, k.d]));
-
-    heading('8. Vistoria Técnica');
-    para('A avaliação estrutural do ' + nome + ' considerou o comportamento dos componentes responsáveis pela resistência e estabilidade do equipamento, especialmente as chapas do costado, os montantes verticais de reforço, as ligações parafusadas e os elementos de sustentação da cobertura, frente às solicitações decorrentes do armazenamento e da movimentação de grãos.\nAs condições identificadas foram analisadas quanto à função estrutural dos elementos afetados, à localização e à extensão das anomalias e aos seus possíveis efeitos sobre a resistência e o desempenho operacional. O quadro a seguir resume os pontos verificados; em seguida, cada não conformidade é apresentada com registro fotográfico, descrição e criticidade preliminar.');
-    table([{ h: 'Local', w: 34 }, { h: 'Ponto verificado', w: 101 }, { h: 'Situação', w: 35, al: 'c' }], Ps.flatMap(sec => sec.itens.filter(it => !it.foto).map(it => { const p = s.pontos[it.id] || {}, e = EST.find(x => x.k === p.s); return [sec.sec, it.t, { t: e ? (e.k === 'ok' ? 'Sem anomalia' : e.k === 'na' ? 'Não se aplica' : critT(e.k)) : 'Não verificado', b: !!e, col: e ? estC(e.k) : GR }]; })), { size: 9 });
-    let imgN = 0;
-    for (let i = 0; i < ncs.length; i++) {
-      const { sec, it, p } = ncs[i]; ensure(p.fotos.length ? 115 : 40);
-      heading('8.' + (i + 1) + ' - ' + sec.sec + ': ' + it.t, true);
-      if (p.fotos[0]) { const h = await img(p.fotos[0], W - 30, 92, L + 15); if (h) { y += h + 2; imgN++; caption('Imagem ' + pad(imgN) + ' - ' + it.t + ' (' + sec.sec.toLowerCase() + ').'); } }
-      for (let j = 1; j < p.fotos.length; j += 2) {
-        ensure(70); const sy = y, pair = p.fotos.slice(j, j + 2); let hm = 0;
-        for (let k = 0; k < pair.length; k++) { y = sy; hm = Math.max(hm, await img(pair[k], 82, 58, L + k * 88)); }
-        y = sy + hm + 1; pair.forEach((r, k) => { imgN++; font(8, 'italic', GR); doc.text('Imagem ' + pad(imgN), L + k * 88 + 41, y + 3, { align: 'center' }); }); y += 9;
-      }
-      rich([{ t: 'Não conformidade:', b: true }, { t: p.d || 'Condição registrada na vistoria, sem descrição complementar.' }], { indent: 12 });
-      rich([{ t: 'Criticidade preliminar:', b: true }, { t: critT(p.s) + '.', b: true, col: estC(p.s) }], { indent: 12, align: 'left', after: 6 });
+  const quem = [c.inspetor, S.formacao].filter(Boolean).join(' - ');
+  const unid = c.unidade || '';
+  const fab = s => s.fab === 'Outro' ? (s.fabOutro || '') : s.fab;
+  const nfotos = s => Object.values(s.pontos || {}).reduce((a, p) => a + ((p && p.fotos) || []).length, 0);
+  let imgN = 0;
+  async function fotos(list, legenda) {
+    for (let j = 0; j < list.length; j += 2) {
+      ensure(72); const sy = y, pair = list.slice(j, j + 2); let hm = 0;
+      for (let k = 0; k < pair.length; k++) { y = sy; hm = Math.max(hm, await img(pair[k], 82, 60, L + k * 88)); }
+      y = sy + hm + 1;
+      pair.forEach((r, k) => { imgN++; font(8, 'italic', GR); doc.text(doc.splitTextToSize(clean('Foto ' + pad(imgN) + ' - ' + (r.cap || legenda)), 82)[0], L + k * 88 + 41, y + 3, { align: 'center' }); });
+      y += 9;
     }
-    if (!ncs.length) para('Não foram registradas não conformidades nos pontos inspecionados.');
-
-    heading('9. Plano de Adequações e Escopo Técnico para Contratação');
-    if (ncs.length) {
-      para('O presente Plano de Adequações reúne as intervenções recomendadas para a recuperação das condições estruturais, funcionais e operacionais do ' + nome + ', organizadas para servir de referência ao planejamento, ao levantamento de materiais, à elaboração de orçamentos e à contratação dos serviços.\nAs intervenções deverão priorizar os componentes de maior criticidade. Os quantitativos e a extensão definitiva dos serviços deverão ser confirmados mediante inspeção detalhada e levantamento em campo.');
-      table([{ h: 'Item', w: 13, al: 'c' }, { h: 'Descrição dos serviços', w: 79 }, { h: 'Unid.', w: 15, al: 'c' }, { h: 'Qtd.', w: 22, al: 'c' }, { h: 'Criticidade', w: 25, al: 'c' }, { h: 'Ref.', w: 16, al: 'c' }],
-        ncs.map((x, i) => [(i + 1) + '.0', x.p.serv || 'Recuperação ou substituição dos componentes comprometidos: ' + x.it.t.toLowerCase(), x.p.unid || 'vb.', x.p.qtd || 'A confirmar', { t: critT(x.p.s), b: true, col: estC(x.p.s) }, '8.' + (i + 1)]));
-      if (D) para('Nota de quantificação: o perímetro geométrico do costado é de aproximadamente ' + (Math.PI * D).toFixed(2).replace('.', ',') + ' m, com base no diâmetro informado de ' + s.diametro + ' m; esse valor não representa, necessariamente, o comprimento de peças a substituir.', { size: 10 });
-      para('As intervenções críticas devem ser priorizadas; o planejamento executivo deverá contemplar medidas de estabilização, desmontagem segura, acesso interno, isolamento da área e validação das ligações e componentes substituídos.', { size: 10 });
-    } else para('Não se aplica.');
-
-    heading('10. Conclusão');
-    if (ncs.length) para('Com base na vistoria técnica realizada no ' + nome + (unid ? ', unidade ' + unid : '') + ', foram identificadas não conformidades relacionadas a: ' + ncs.map(x => x.it.t.toLowerCase()).join('; ') + '.');
-    if (s.conclusao) para(s.conclusao);
-    const red = [183, 28, 28], amb = [176, 112, 0], grn = [27, 122, 67];
-    if (parK === 'nao') { rich([{ t: 'PARECER TÉCNICO: EQUIPAMENTO NÃO LIBERADO PARA OPERAÇÃO.', b: true, col: red }], { align: 'center', size: 12, after: 4 }); para('Recomenda-se que o equipamento permaneça fora de operação, sem carregamento, até a execução das intervenções indicadas no Plano de Adequações. O retorno à operação ficará condicionado à inspeção das adequações e à emissão de parecer técnico favorável por profissional legalmente habilitado.'); }
-    else if (parK === 'parc') { rich([{ t: 'Considerando as condições avaliadas, recomenda-se a' }, { t: 'LIBERAÇÃO OPERACIONAL PARCIAL', b: true, col: amb }, { t: 'do silo' + (s.anelLim ? ', limitada ao carregamento até o ' + s.anelLim + 'º anel' + (num(s.aneis) > num(s.anelLim) ? ', mantendo os ' + (num(s.aneis) - num(s.anelLim)) + ' anéis superiores sem produto armazenado' : '') : '') + '. Essa condição fica sujeita à comprovação prévia da segurança estrutural para o nível de carregamento estabelecido. Até essa validação, a recomendação não constitui autorização para carregamento.' }], { indent: 12 }); rich([{ t: 'A' }, { t: 'LIBERAÇÃO TOTAL', b: true }, { t: 'do equipamento permanece condicionada à execução das intervenções previstas no Plano de Adequações e à realização de inspeção técnica que comprove o restabelecimento das condições adequadas de resistência, estabilidade e segurança operacional.' }], { indent: 12 }); }
-    else { rich([{ t: 'PARECER TÉCNICO: EQUIPAMENTO LIBERADO PARA OPERAÇÃO.', b: true, col: grn }], { align: 'center', size: 12, after: 4 }); para('Recomenda-se manter o plano de inspeções periódicas e a manutenção preventiva do equipamento' + (ncs.length ? ', executando as adequações indicadas no Plano de Adequações' : '') + '.'); }
-
-    heading('11. Encerramento');
-    para('O presente Laudo Técnico foi elaborado de acordo com os princípios e as boas práticas de engenharia, considerando as condições documentadas durante a inspeção e as informações técnicas disponibilizadas.\nAs análises, recomendações e conclusões refletem o parecer técnico fundamentado nas evidências apresentadas e nos limites do método empregado, não substituindo cálculos estruturais ou verificações adicionais necessárias à autorização de operação.\nEste laudo constitui documento técnico único, integrado por texto, registros fotográficos, quadros e tabelas, devendo ser interpretado em sua totalidade.' + (c.art ? '\nO documento está vinculado à Anotação de Responsabilidade Técnica (ART) nº ' + c.art + '.' : ''));
-    ensure(45); y += 18; doc.setDrawColor(60, 60, 60); doc.setLineWidth(0.3); doc.line(L + W / 2 - 40, y, L + W / 2 + 40, y);
-    font(10, 'bold'); doc.text(clean(c.inspetor || 'Responsável técnico'), L + W / 2, y + 5, { align: 'center' }); font(9, 'normal');
-    let yy = y + 9.5; if (S.crea) { doc.text(clean('CREA: ' + S.crea), L + W / 2, yy, { align: 'center' }); yy += 4.5; } if (S.formacao) { doc.text(clean(S.formacao), L + W / 2, yy, { align: 'center' }); yy += 4.5; }
-    font(10, 'bold'); doc.text(clean(S.empresa), L + W / 2, yy + 5, { align: 'center' }); y = yy + 10;
-
-    if (vista.length) {
-      newPage(); heading('12. Registro Fotográfico');
-      for (let i = 0; i < vista.length; i++) { const h0 = 100; ensure(h0 + 14); const h = await img(vista[i], W, h0); y += h + 1; caption('Imagem ' + pad(i + 1) + ' - ' + (vista[i].cap || 'Vista do equipamento')); y += 4; }
-    }
-
-    /* sumário do silo */
-    doc.insertPage(startPage + 1); doc.setPage(startPage + 1); y = TOP;
-    font(13, 'bold', BR); doc.text('Sumário', L, y + 5); y += 14;
-    toc.forEach(e => { font(10.5, 'normal'); const t = clean(e.t.toUpperCase()), pg = String(e.p + 1 - startPage + 1); const tw = doc.getTextWidth(t), pw = doc.getTextWidth(pg); doc.text(t, L, y); doc.text(pg, RX, y, { align: 'right' }); doc.setTextColor(...GR); const dw = doc.getTextWidth('.'); let dots = '', x = L + tw + 2; while (x + dw < RX - pw - 2) { dots += '.'; x += dw; } doc.text(dots, L + tw + 2, y); y += 8; });
-    doc.setPage(doc.getNumberOfPages());
-    return { start: startPage, end: doc.getNumberOfPages(), nome };
   }
 
-  const blocos = [];
-  for (let i = 0; i < silos.length; i++) blocos.push(await laudoSilo(silos[i], i === 0));
+  /* capa e resumo */
+  progress && progress('Montando o relatório…');
+  y = TOP + 4;
+  rich([{ t: 'RELATÓRIO DE LEVANTAMENTO DE CAMPO', b: true, col: BR }], { size: 18, align: 'center', after: 1 });
+  rich([{ t: 'Inspeção visual de silos' }], { size: 12, align: 'center', col: GR, after: 8 });
+  const box = rows => { const sy = y; rows.forEach(([k, v]) => rich([{ t: k, b: true }, { t: v || '--' }], { size: 10.5, align: 'left', after: 1, x: L + 4, w: W - 8 })); doc.setDrawColor(...BR); doc.setLineWidth(0.5); doc.rect(L, sy - 3, W, y - sy + 4); y += 8; };
+  y += 3; box([['Empresa:', S.empresa], ['Regional:', c.regional], ['Unidade:', unid], ['Endereço:', c.endereco], ['Data do levantamento:', A.fmtDate(c.data)], ['Responsável pelo levantamento:', quem], ['Contato:', c.fone]].filter(r => r[1] || /Unidade|Data|Respons/.test(r[0])));
+  doc.setFillColor(255, 248, 225); doc.setDrawColor(176, 112, 0); doc.setLineWidth(0.3);
+  { const t = doc.splitTextToSize(clean('Este documento reúne as informações e as fotos coletadas em campo pela equipe da unidade. Ele não é um laudo técnico e não traz parecer sobre a liberação ou o uso dos silos. A avaliação será feita pela equipe técnica responsável.'), W - 10); font(9.5, 'normal', [90, 64, 0]); const h = t.length * lh(9.5) + 6; doc.rect(L, y, W, h, 'FD'); t.forEach((ln, k) => doc.text(ln, L + 5, y + 4.6 + k * lh(9.5))); y += h + 8; }
+  heading('Silos levantados');
+  table([{ h: 'Silo', w: 34 }, { h: 'TAG', w: 24, al: 'c' }, { h: 'Tipo', w: 38 }, { h: 'Pontos vistos', w: 20, al: 'c' }, { h: 'Com problema', w: 20, al: 'c' }, { h: 'Urgente', w: 18, al: 'c' }, { h: 'Fotos', w: 16, al: 'c' }],
+    silos.map(s => { const n = A.resumoSilo(s); return [{ t: s.nome, b: true }, s.tag || '-', s.tipo || '-', n.feitos + ' de ' + window.pontosDoSilo(s).reduce((a, x) => a + x.itens.filter(i => !i.foto).length, 0), { t: String(n.pr), b: !!n.pr, col: n.pr ? estC('pr') : INK }, { t: String(n.ur), b: !!n.ur, col: n.ur ? estC('ur') : INK }, String(nfotos(s))]; }), { size: 9 });
+  if (c.conclusao) { heading('Observações gerais da unidade'); para(c.conclusao); }
 
-  /* cabeçalho e rodapé (numeração por laudo) */
+  for (const s of silos) {
+    const nome = s.nome || 'Silo', Ps = window.pontosDoSilo(s);
+    progress && progress('Montando ' + nome + '…');
+    newPage();
+    heading(nome + (s.tag ? ' - ' + s.tag : ''));
+    heading('Ficha do silo', true);
+    table([{ h: 'Dado', w: 60 }, { h: 'Informação', w: 110 }], [['Nome', nome], ['Tipo', s.tipo], ['TAG', s.tag], ['Fabricante', fab(s)], ['Fundo', s.fundo], ['Base', s.base], ['Diâmetro ou lado', s.diametro && s.diametro + ' m'], ['Número de anéis', s.aneis], ['Altura do corpo', s.altura && s.altura + ' m'], ['Capacidade', s.capacidade && s.capacidade + ' t']].filter(r => r[1]).map(r => [{ t: r[0], b: true }, r[1]]));
+    const vista = (s.pontos.vista && s.pontos.vista.fotos) || [];
+    if (vista.length) { heading('Fotos gerais', true); await fotos(vista, 'Vista do silo'); }
+
+    heading('Resumo dos pontos verificados', true);
+    table([{ h: 'Local', w: 32 }, { h: 'Ponto', w: 58 }, { h: 'Situação', w: 28, al: 'c' }, { h: 'O que foi visto', w: 52 }],
+      Ps.flatMap(sec => sec.itens.filter(it => !it.foto).map(it => { const p = s.pontos[it.id] || {}, k = NE(p.s); const d = String(p.d || '').replace(/\s+/g, ' ').trim(); return [sec.sec, it.t, { t: estT(k), b: !!k, col: k ? estC(k) : GR }, d.length > 110 ? d.slice(0, 107) + '...' : (d || '-')]; })), { size: 8.5 });
+
+    const det = []; Ps.forEach(sec => sec.itens.forEach(it => { if (it.foto) return; const p = s.pontos[it.id]; if (p && ((p.fotos || []).length || /^(pr|ur)$/.test(NE(p.s)) || String(p.d || '').trim())) det.push({ sec, it, p }); }));
+    const ord = k => ({ ur: 0, pr: 1 })[NE(k)] ?? 2; det.sort((a, b) => ord(a.p.s) - ord(b.p.s));
+    if (det.length) {
+      heading('Detalhes e fotos por ponto', true);
+      for (const { sec, it, p } of det) {
+        ensure((p.fotos || []).length ? 95 : 30);
+        const k = NE(p.s);
+        rich([{ t: sec.sec + ' - ' + it.t, b: true }], { size: 11, after: 0.5 });
+        rich([{ t: 'Situação marcada:', b: true }, { t: estT(k), b: true, col: k ? estC(k) : GR }], { size: 10, align: 'left', after: 0.8 });
+        rich([{ t: 'O que foi visto:', b: true }, { t: String(p.d || '').trim() || 'Sem descrição.' }], { size: 10, after: 2 });
+        if ((p.fotos || []).length) await fotos(p.fotos, it.t);
+        doc.setDrawColor(215, 220, 216); doc.setLineWidth(0.2); doc.line(L, y, RX, y); y += 4;
+      }
+    }
+    if (s.conclusao) { heading('Outras observações', true); para(s.conclusao, { indent: 0 }); }
+  }
+
+  /* assinatura do responsável */
+  ensure(40); y += 16; doc.setDrawColor(60, 60, 60); doc.setLineWidth(0.3); doc.line(L + W / 2 - 40, y, L + W / 2 + 40, y);
+  font(10, 'bold'); doc.text(clean(c.inspetor || 'Responsável pelo levantamento'), L + W / 2, y + 5, { align: 'center' });
+  font(9, 'normal', GR); doc.text(clean([S.formacao, unid].filter(Boolean).join(' - ') || 'Responsável pelo levantamento'), L + W / 2, y + 9.5, { align: 'center' });
+
+  /* cabeçalho e rodapé */
   progress && progress('Finalizando…');
   let logo = null;
   const LG = S.logo || window.LOGO_PADRAO || '';
   if (LG) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = LG; }); logo = { d: LG, w: im.naturalWidth, h: im.naturalHeight }; } catch (e) {} }
-  blocos.forEach(b => {
-    for (let pg = b.start; pg <= b.end; pg++) {
-      doc.setPage(pg); doc.setFillColor(...BR); doc.rect(0, 0, 210, 4, 'F');
-      if (logo) { const k = Math.min(42 / logo.w, 14 / logo.h); doc.addImage(logo.d, 'PNG', L, 8, logo.w * k, logo.h * k, 'logo', 'FAST'); }
-      else { font(10, 'bold', BR); doc.text(clean(S.empresa || ''), L, 15); }
-      font(10, 'italic', GR); doc.text('Relatório de Avaliação Técnica', RX, 13, { align: 'right' }); font(8, 'normal', GR); doc.text(clean(b.nome + (c.unidade ? ' - ' + c.unidade : '')), RX, 17.5, { align: 'right' });
-      doc.setDrawColor(...BR); doc.setLineWidth(0.5); doc.line(L, 24, RX, 24);
-      doc.setDrawColor(200, 206, 202); doc.setLineWidth(0.3); doc.line(L, 283, RX, 283);
-      font(8, 'normal', GR); doc.text(clean(S.empresa || ''), L, 288); doc.text('Página ' + (pg - b.start + 1) + ' de ' + (b.end - b.start + 1), RX, 288, { align: 'right' });
-    }
-  });
+  const tot = doc.getNumberOfPages();
+  for (let pg = 1; pg <= tot; pg++) {
+    doc.setPage(pg); doc.setFillColor(...BR); doc.rect(0, 0, 210, 4, 'F');
+    if (logo) { const k = Math.min(42 / logo.w, 14 / logo.h); doc.addImage(logo.d, 'PNG', L, 8, logo.w * k, logo.h * k, 'logo', 'FAST'); }
+    else { font(10, 'bold', BR); doc.text(clean(S.empresa || ''), L, 15); }
+    font(10, 'italic', GR); doc.text('Relatório de Levantamento de Campo', RX, 13, { align: 'right' }); font(8, 'normal', GR); doc.text(clean([unid, A.fmtDate(c.data)].filter(Boolean).join(' - ')), RX, 17.5, { align: 'right' });
+    doc.setDrawColor(...BR); doc.setLineWidth(0.5); doc.line(L, 24, RX, 24);
+    doc.setDrawColor(200, 206, 202); doc.setLineWidth(0.3); doc.line(L, 283, RX, 283);
+    font(8, 'normal', GR); doc.text('Levantamento de campo - sem parecer técnico', L, 288); doc.text('Página ' + pg + ' de ' + tot, RX, 288, { align: 'right' });
+  }
   return doc.output('blob');
 };
 </script>
