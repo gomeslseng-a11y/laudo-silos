@@ -613,8 +613,7 @@ window.PONTOS = [
     ['paraf', 'Parafusos e emendas', 'Parafusos enferrujados, faltando ou frouxos; arruelas de vedação ressecadas; furos rasgados ou alongados.'],
     ['montext', 'Montantes externos', 'Montante torto, emenda aberta, parafusos faltando.'],
     ['porta', 'Portas de inspeção', 'Porta inferior e intermediária: travas, dobradiças, vedação, quadro empenado.'],
-    ['escada', 'Escada, plataformas e acesso do vigia', 'Degraus, guarda-corpo, gaiola, linha de vida. Existe patamar para o vigia acompanhar o trabalho dentro do silo (NR-33)?'],
-    ['aera', 'Aeração', 'Ventiladores (fixação, vibração, tela), dutos e transições, juntas flexíveis.']
+    ['escada', 'Escada, plataformas e acesso do vigia', 'Degraus, guarda-corpo, gaiola, linha de vida. Existe patamar para o vigia acompanhar o trabalho dentro do silo (NR-33)?']
   ] },
   { sec: 'Teto', itens: [
     ['teto', 'Chapas do teto', 'Ferrugem, furos, amassados, parafusos soltos, deformação junto à escada.'],
@@ -625,8 +624,7 @@ window.PONTOS = [
     ['chapint', 'Chaparia interna', 'Ferrugem, chapas deformadas, recortes ou soldas, produto acumulado entre as chapas, luz passando pelas chapas (olhe com o silo fechado e escuro).'],
     ['montint', 'Montantes internos', 'Montante torto ou desalinhado, montante que não vai até em cima, emenda faltando, vão entre montantes maior que nos outros trechos.'],
     ['estcob', 'Estrutura do teto por dentro', 'Vigas e elementos de sustentação do teto deformados ao longo do perímetro; ligação do teto com o costado.'],
-    ['vedcob', 'Vedação do teto', 'Pontos de luz passando pelo teto (entrada de água da chuva), sobreposições abertas.'],
-    ['piso', 'Piso elevado de aeração', 'Painéis perfurados amassados, desnivelados ou com frestas; apoios.']
+    ['vedcob', 'Vedação do teto', 'Pontos de luz passando pelo teto (entrada de água da chuva), sobreposições abertas.']
   ] }
 ];
 window.PONTOS.forEach(s => { s.itens = s.itens.map(i => ({ id: i[0], t: i[1], ver: i[2], foto: !!i[3] })); });
