@@ -1007,7 +1007,6 @@ function vInsp() {
     }).join('') + '</div>' : '') +
     (cur.silos.length === 1 && cur.status !== 'finalizada' && !resumoSilo(cur.silos[0]).feitos ? '<button class="btn sm" data-act="troca-silo">Trocar silo</button>' : '') +
     '<div class="card stack" style="margin-top:18px"><h3>Observações gerais da unidade (opcional)</h3>' + ta('tConcl', 'conclusao', cur.conclusao, 'Ex.: Silos 1 e 3 sem problemas; silo 2 precisa de troca de chapas antes da safra.') + '</div>' +
-    '<div class="card stack" style="border-color:var(--brand)"><h2>Relatório</h2><p class="mute" style="margin:0">Gera o relatório do levantamento com a ficha, o que foi encontrado e as fotos de cada silo, para a equipe técnica avaliar. Dentro de cada silo também dá para gerar só o dele.</p><div class="row"><button class="btn pri" data-act="pdf"' + (cur.silos.length ? '' : ' disabled') + '>' + ic.doc + 'Gerar relatório de todos os silos</button></div><div id="pdfOut"></div></div>' +
     (cur.status !== 'finalizada' ? '<div class="card stack" style="border-color:var(--ok)"><h2>Finalizar levantamento</h2><p class="mute" style="margin:0">Quando terminar todos os silos, finalize. O levantamento vai para a manutenção avaliar e não poderá mais ser alterado por você.</p><div class="row"><button class="btn pri" data-act="finalizar"' + (cur.silos.length ? '' : ' disabled') + '>Finalizar levantamento</button></div></div>' : (isAdm() ? '<div class="row"><button class="btn" data-act="reabrir">Reabrir para o usuário editar</button></div>' : '')) + '</div>';
 }
 const DES = {
