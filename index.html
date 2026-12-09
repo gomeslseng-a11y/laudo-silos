@@ -1540,7 +1540,7 @@ window.gerarLaudoPDF = async function (c, silos, S, progress) {
     font(10, 'italic', GR); doc.text('Relatório de Levantamento de Campo', RX, 13, { align: 'right' }); font(8, 'normal', GR); doc.text(clean([c.num, unid, A.fmtDate(c.data)].filter(Boolean).join(' - ')), RX, 17.5, { align: 'right' });
     doc.setDrawColor(...BR); doc.setLineWidth(0.5); doc.line(L, 24, RX, 24);
     doc.setDrawColor(200, 206, 202); doc.setLineWidth(0.3); doc.line(L, 283, RX, 283);
-    font(8, 'normal', GR); doc.text('Levantamento de campo - documento informativo, não é laudo técnico', L, 288); doc.text('Página ' + pg + ' de ' + tot, RX, 288, { align: 'right' });
+    font(8, 'normal', GR); doc.text('Página ' + pg + ' de ' + tot, RX, 288, { align: 'right' });
   }
   return doc.output('blob');
 };
