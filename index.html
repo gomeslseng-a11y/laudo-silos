@@ -791,12 +791,15 @@ const UNI = () => unids().map(u => [u.reg || '', unNome(u)]);
 const REGS = () => [...new Set(REG0.concat(unids().map(u => u.reg).filter(Boolean)))].sort((a, b) => regOrd(a) - regOrd(b) || a.localeCompare(b));
 const phCache = new Map();
 function silosCad() {
-  if (!Array.isArray(S.silosCad)) { S.silosCad = (window.SILOS0 || []).map(x => Object.assign({ id: uid('sc'), tag: '' }, x)); S.silosCadV = 4; }
+  if (!Array.isArray(S.silosCad)) { S.silosCad = (window.SILOS0 || []).map(x => Object.assign({ id: cadIdDe(x), tag: '' }, x)); S.silosCadV = 5; }
   if ((S.silosCadV || 0) < 2) { (window.SILOS0 || []).forEach(x => { const c = S.silosCad.find(y => y.cod === x.cod && y.ord === x.ord && y.modelo === x.modelo); if (c) Object.assign(c, { tipo: x.tipo, base: x.base, tipoUnid: x.tipoUnid }); }); S.silosCadV = 2; saveSettings(); }
   if (S.silosCadV < 3) { S.silosCad = S.silosCad.filter(c => c.cod !== 'Total'); S.silosCadV = 3; saveSettings(); }
   if (S.silosCadV < 4) { const old = S.silosCad; const novo = (window.SILOS0 || []).map(x => { const o = old.find(c => c.modelo && c.cod === x.cod && c.ord === x.ord); return Object.assign({ id: o ? o.id : uid('sc') }, x); }); old.filter(c => !c.modelo && c.cod !== 'Total' && !novo.some(n => n.cod === c.cod && n.tag && n.tag === c.tag)).forEach(c => novo.push(Object.assign({}, c, { tipo: 'Silo pulmão', forma: window.formaDe(c) }))); S.silosCad = novo; S.silosCadV = 4; saveSettings(); }
+  if (S.silosCadV < 5) { S.silosCad.forEach(c => { if (c.modelo) c.id = cadIdDe(c); }); S.silosCadV = 5; saveSettings(); }
   return S.silosCad;
 }
+const cadIdDe = x => 'sc-' + x.cod + '-' + (x.tag || x.ord);
+const ehDoCad = (i, sl, c) => !!sl && (sl.cadId === c.id || (codDe(i.unidade) === c.cod && !!c.tag && sl.tag === c.tag && (sl.tagFixa || !silosCad().some(x => x.id === sl.cadId))));
 const codDe = u => (String(u || '').match(/^\s*(\d+)/) || [])[1] || '';
 function proxNum() { const y = new Date().getFullYear(); S.seq = S.seq || {}; S.seq[y] = (S.seq[y] || 0) + 1; saveSettings(); return 'INSP-' + y + '-' + String(S.seq[y]).padStart(4, '0'); }
 window.tipoUnidDe = cod => { const c = silosCad().find(x => x.cod === String(cod) && x.tipoUnid); return c ? c.tipoUnid : ''; };
@@ -936,6 +939,7 @@ function render() {
 const RO_EDIT = /^(pick-silo|troca-silo|add-silo|del-silo|fic|st|add-photo|del-photo|mic|ai|par|finalizar|del-insp)$/;
 
 let stReg = '';
+let hReg = '', hUni = '';
 let hq = '', hSt = '', hPar = '', hView = 'lista';
 const unDoCod = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? unNome(u) : String(cod); };
 async function renderHome() {
@@ -944,14 +948,16 @@ async function renderHome() {
   const semNum = todas.filter(i => !i.num).sort((a, b) => (a.created || 0) - (b.created || 0));
   for (const i of semNum) { i.num = proxNum(); await store.put('insp', i); pushRemote(i); }
   todas.sort((a, b) => String(b.num).localeCompare(String(a.num)));
-  const usado = c => tudo.some(i => (i.silos || []).some(sl => sl.cadId === c.id || (!sl.cadId && i.status === 'finalizada' && codDe(i.unidade) === c.cod && c.tag && sl.tag === c.tag)));
+  const usado = c => tudo.some(i => (i.silos || []).some(sl => ehDoCad(i, sl, c)));
   const PEN = { k: 'pen', t: 'Pendente', c: 'p4' };
   const pend = silosCad().filter(c => !usado(c)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || (a.ord || 0) - (b.ord || 0)).map(c => ({ i: null, c, uni: unDoCod(c.cod), sl: { tag: c.tag, modelo: c.modelo, forma: c.forma }, st: PEN, an: anInfo(null) }));
   const rows = todas.flatMap(i => (i.silos && i.silos.length ? i.silos : [null]).map(sl => ({ i, sl, uni: i.unidade, st: stInsp(i), an: anInfo(i, sl) }))).concat(pend);
   const q = hq.trim().toLowerCase();
-  const vis = rows.filter(r => (!q || [r.i && r.i.num, r.uni, r.sl && r.sl.tag, r.sl && r.sl.modelo, r.i && r.i.inspetor, r.i && r.i.autor].join(' ').toLowerCase().includes(q)) && (!hSt || r.st.k === hSt) && (!hPar || (hPar === 'pend' ? ['pend', 'em'].includes(r.an.k) : r.an.k === hPar)));
+  const regU = u => { const x = unids().find(y => y.cod === codDe(u)); return x ? x.reg || '' : ''; };
+  const base = rows.filter(r => (!hReg || regU(r.uni) === hReg) && (!hUni || codDe(r.uni) === hUni));
+  const vis = base.filter(r => (!q || [r.i && r.i.num, r.uni, r.sl && r.sl.tag, r.sl && r.sl.modelo, r.i && r.i.inspetor, r.i && r.i.autor].join(' ').toLowerCase().includes(q)) && (!hSt || r.st.k === hSt) && (!hPar || (hPar === 'pend' ? ['pend', 'em'].includes(r.an.k) : r.an.k === hPar)));
   const kpi = (t, n, c, sub) => '<div class="kpi"><span>' + t + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b>' + (sub ? '<small class="mute">' + sub + '</small>' : '') + '</div>';
-  const nPen = pend.length, nAnd = rows.filter(r => r.st.k === 'and').length, nCon = rows.filter(r => r.st.k === 'con').length, nAg = rows.filter(r => ['pend', 'em'].includes(r.an.k)).length, nNao = rows.filter(r => r.an.k === 'nao').length;
+  const nPen = base.filter(r => r.st.k === 'pen').length, nAnd = base.filter(r => r.st.k === 'and').length, nCon = base.filter(r => r.st.k === 'con').length, nAg = base.filter(r => ['pend', 'em'].includes(r.an.k)).length, nNao = base.filter(r => r.an.k === 'nao').length;
   const sel = (id, val, opts) => '<select id="' + id + '" class="fsel">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   const act = r => r.i ? 'data-act="open" data-id="' + esc(r.i.id) + '"' : 'data-act="start-cad" data-id="' + esc(r.c.id) + '"';
   const pdfBtn = r => r.i && r.i.status === 'finalizada' ? '<button class="ib pdfb" data-act="pdf-row" data-id="' + esc(r.i.id) + '" aria-label="Abrir PDF da inspeção ' + esc(r.i.num) + '" title="PDF da inspeção">' + ic.pdf + '</button>' : '<span class="mute small">-</span>';
@@ -964,6 +970,8 @@ async function renderHome() {
   app.innerHTML = '<div class="stack"><div class="row" style="align-items:flex-end"><div class="grow"><h1 style="margin:0">Inspeções de Silo</h1><p class="small mute" style="margin:2px 0 0">Toque em um silo <b>Pendente</b> para começar o levantamento dele. Perfil: ' + (isAdm() ? 'Administrador' : 'Usuário') + '</p></div></div>' +
     '<div class="kpis"' + (isAdm() ? ' style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"' : '') + '>' + kpi('Pendentes', nPen) + kpi('Em andamento', nAnd, nAnd ? 'var(--amber)' : '') + kpi('Concluídos', nCon, nCon ? 'var(--ok)' : '') + kpi('Análise pendente', nAg, nAg ? 'var(--c2)' : '') + (isAdm() ? kpi('Não liberados', nNao, nNao ? 'var(--c1)' : '') : '') + '</div>' +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="hq" value="' + esc(hq) + '" placeholder="Nº, código, unidade ou TAG"></label>' +
+    sel('hReg', hReg, [['', 'Regional: todas']].concat(REGS().map(r => [r, r]))) +
+    sel('hUni', hUni, [['', 'Unidade: todas']].concat(unids().filter(u => !hReg || u.reg === hReg).filter(u => silosCad().some(c => c.cod === u.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0)).map(u => [u.cod, esc(unNome(u))]))) +
     sel('hSt', hSt, [['', 'Status: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['con', 'Concluído']]) +
     sel('hPar', hPar, [['', 'Análise: todas'], ['pend', 'Análise pendente'], ['lib', 'Liberado'], ['parc', 'Liberado com restrição'], ['nao', 'Não liberado']]) +
     '<div class="seg" style="margin:0"><button data-act="hView" data-v="lista" aria-pressed="' + (hView === 'lista') + '">' + ic.list + 'Lista</button><button data-act="hView" data-v="quadro" aria-pressed="' + (hView === 'quadro') + '">' + ic.board + 'Quadro</button></div></div>' +
@@ -1108,7 +1116,7 @@ async function vStats() {
   const tipoRows = ['Plano', 'Elevado', 'Melita'].map(k => [k, silos.filter(x => window.formaDe(x.s) === k).length]);
   const crit = silos.filter(x => x.s.parecer === 'nao' || x.s.parecer === 'parc' || resumoSilo(x.s).ur);
   const kpi = (n, t, c) => '<div class="kpi"><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b><span>' + t + '</span></div>';
-  const stCad = c => { const l = all.filter(i => (i.silos || []).some(sl => sl.cadId === c.id)); return l.some(i => i.status === 'finalizada') ? 'con' : l.length ? 'and' : 'pen'; };
+  const stCad = c => { const l = all.filter(i => (i.silos || []).some(sl => ehDoCad(i, sl, c))); return l.some(i => i.status === 'finalizada') ? 'con' : l.length ? 'and' : 'pen'; };
   const regDe = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? u.reg || '' : ''; };
   const FM = ['Plano', 'Elevado', 'Melita'], cadAll = silosCad().filter(c => !stReg || regDe(c.cod) === stReg);
   const cods = [...new Set(cadAll.map(c => c.cod))].sort((a, b) => (parseInt(a) || 0) - (parseInt(b) || 0));
@@ -1307,6 +1315,8 @@ document.addEventListener('input', e => {
   if (el.id === 'unQ') { unQ = el.value; unListRender(); return; }
   if (el.id === 'hq') { hq = el.value; const pos = el.selectionStart; renderHome().then(() => { const n = $('#hq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } }); return; }
   if (el.id === 'stReg') { stReg = el.value; vStats(); return; }
+  if (el.id === 'hReg') { hReg = el.value; hUni = ''; renderHome(); return; }
+  if (el.id === 'hUni') { hUni = el.value; renderHome(); return; }
   if (el.id === 'hSt' || el.id === 'hPar') { if (el.id === 'hSt') hSt = el.value; else hPar = el.value; renderHome(); return; }
   if (el.dataset.b === 'regional' && cur) { cur.regional = el.value; S.regional = el.value; saveSettings(); if (cur.unidade && !cur.unidOutra && !(UNI()).some(u => u[1] === cur.unidade && (!el.value || u[0] === el.value))) cur.unidade = ''; save(); renderTop(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (el.dataset.b === 'unidSel' && cur) { if (el.value === '__outra') { cur.unidOutra = true; if ((UNI()).some(u => u[1] === cur.unidade)) cur.unidade = ''; } else { cur.unidOutra = false; cur.unidade = el.value; const u = (UNI()).find(x => x[1] === el.value); if (u) { cur.regional = u[0]; S.regional = u[0]; saveSettings(); } } save(); renderTop(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
