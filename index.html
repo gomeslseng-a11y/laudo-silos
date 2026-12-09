@@ -720,13 +720,13 @@ const store = {
 let RC = null, ASSETS = null, DICT = null, SAMPLE = null, DL = null;
 
 /* ---------- Supabase (banco online, igual para todos os celulares) ---------- */
-const SB_URL = '', SB_KEY = '';
+const SB_URL = 'https://bmqxvphngtrjjzvhlshq.supabase.co', SB_KEY = 'sb_publishable_yPzLSjKlFpxFxmVmbiiSsA_Q3puXC-k';
 const SB_ON = !!(SB_URL && SB_KEY) && !(window.claude && window.claude.use);
 const SB_LOCAL = ['inspetor', 'formacao', 'regional'];
 let SB_COD = '', sbDesde = 0, sbPrim = true;
 async function sbFetch(path, opt, ms) {
   const ac = typeof AbortController !== 'undefined' ? new AbortController() : null; const t = ac ? setTimeout(() => ac.abort(), ms || 15000) : 0;
-  try { return await fetch(SB_URL + path, Object.assign({ signal: ac ? ac.signal : undefined }, opt, { headers: Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, (opt && opt.headers) || {}) })); } finally { clearTimeout(t); }
+  try { return await fetch(SB_URL + path, Object.assign({ signal: ac ? ac.signal : undefined }, opt, { headers: Object.assign({ apikey: SB_KEY }, /^eyJ/.test(SB_KEY) ? { Authorization: 'Bearer ' + SB_KEY } : {}, (opt && opt.headers) || {}) })); } finally { clearTimeout(t); }
 }
 async function sbRpc(fn, args, ms) {
   const r = await sbFetch('/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) }, ms);
